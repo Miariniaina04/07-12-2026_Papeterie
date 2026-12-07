@@ -1,0 +1,11 @@
+neko-papeterie/vendor
+
+neko-papeterie/.env
+neko-papeterie/.env.local
+neko-papeterie/app/config/config.php
+
+neko-papeterie/.log
+neko-papeterie/.cache
+neko-papeterie/temp/
+neko-papeterie/tmp/
+neko-papeterie/log/

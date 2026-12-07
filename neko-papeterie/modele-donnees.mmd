@@ -1,0 +1,119 @@
+erDiagram
+    ROLE_UTILISATEUR ||--o{ UTILISATEUR : attribue
+    UTILISATEUR ||--o{ COMMANDE : cree
+    UTILISATEUR o|--o{ COMMANDE : valide
+    COMMANDE ||--o{ LIGNE_COMMANDE : contient
+    ARTICLE ||--o{ LIGNE_COMMANDE : concerne
+
+    CATEGORIE ||--o{ ARTICLE : classe
+    ARTICLE ||--o{ HISTORIQUE_PRIX_ARTICLE : historise
+    ARTICLE ||--o{ COMPOSITION_PACK : pack
+    ARTICLE ||--o{ COMPOSITION_PACK : composant
+    ARTICLE ||--o{ LISTE_FOURNITURE : recommande
+    NIVEAU_SCOLAIRE ||--o{ LISTE_FOURNITURE : definit
+
+    CLIENT o|--o{ VENTE : effectue
+    VENDEUR ||--o{ VENTE : saisit
+    CAISSE o|--o{ VENTE : encaisse
+    VENTE ||--|{ LIGNE_VENTE : contient
+    ARTICLE ||--o{ LIGNE_VENTE : concerne
+    VENTE ||--o{ PAIEMENT : recoit
+    MODE_PAIEMENT ||--o{ PAIEMENT : utilise
+
+    ROLE_UTILISATEUR {
+        INTEGER id_role PK
+        TEXT code_role UK
+        TEXT description
+    }
+    UTILISATEUR {
+        INTEGER id_utilisateur PK
+        TEXT nom_complet
+        TEXT email UK
+        TEXT mot_de_passe
+        INTEGER actif
+        INTEGER id_role FK
+    }
+    COMMANDE {
+        INTEGER id_commande PK
+        TEXT date_commande
+        TEXT statut
+        INTEGER id_utilisateur FK
+        INTEGER validee_par FK
+    }
+    LIGNE_COMMANDE {
+        INTEGER id_commande PK, FK
+        INTEGER id_article PK, FK
+        INTEGER quantite
+        INTEGER prix_unitaire_ariary
+    }
+    CATEGORIE {
+        INTEGER id_categorie PK
+        TEXT libelle UK
+    }
+    ARTICLE {
+        INTEGER id_article PK
+        TEXT libelle UK
+        INTEGER prix_ariary
+        INTEGER est_pack
+        INTEGER id_categorie FK
+    }
+    HISTORIQUE_PRIX_ARTICLE {
+        INTEGER id_historique PK
+        INTEGER id_article FK
+        INTEGER prix_ariary
+        TEXT date_debut
+        TEXT date_fin
+    }
+    COMPOSITION_PACK {
+        INTEGER id_pack PK, FK
+        INTEGER id_article_composant PK, FK
+        INTEGER quantite
+    }
+    CLIENT {
+        INTEGER id_client PK
+        TEXT nom
+        TEXT type_client
+        TEXT contact
+    }
+    VENDEUR {
+        INTEGER id_vendeur PK
+        TEXT nom_complet UK
+    }
+    CAISSE {
+        INTEGER id_caisse PK
+        TEXT libelle UK
+    }
+    VENTE {
+        INTEGER id_vente PK
+        TEXT date_vente
+        TEXT canal
+        INTEGER id_client FK
+        INTEGER id_vendeur FK
+        INTEGER id_caisse FK
+    }
+    LIGNE_VENTE {
+        INTEGER id_vente PK, FK
+        INTEGER id_article PK, FK
+        INTEGER quantite
+        INTEGER prix_unitaire_ariary
+    }
+    MODE_PAIEMENT {
+        INTEGER id_mode PK
+        TEXT libelle UK
+    }
+    PAIEMENT {
+        INTEGER id_paiement PK
+        INTEGER id_vente FK
+        INTEGER id_mode FK
+        INTEGER montant_ariary
+        TEXT date_paiement
+    }
+    NIVEAU_SCOLAIRE {
+        INTEGER id_niveau PK
+        TEXT code UK
+    }
+    LISTE_FOURNITURE {
+        INTEGER id_niveau PK, FK
+        INTEGER id_article PK, FK
+        INTEGER quantite
+    }

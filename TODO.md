@@ -6,5 +6,6 @@
 - [x] Ajout de table DB complet + donnee test + reintialisation c
 - [ ] integre dans la base de donnees dans postgresql
 
-# Brief
-- **
+# Etape 1
+- [ ] ecrire gitignore (4041)
+- [ ] 

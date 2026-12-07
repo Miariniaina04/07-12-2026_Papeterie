@@ -1,0 +1,79 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Clients — Neko Papeterie{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    .clients-table-wrap { overflow-x: auto; }
+    table.clients { width: 100%; border-collapse: collapse; }
+    .clients th, .clients td { padding: .7rem; border-bottom: 1px solid var(--border); text-align: left; }
+    .clients th { color: var(--muted); font-size: .85rem; }
+    .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
+    .pagination a, .pagination span { padding: .35rem .65rem; border: 1px solid var(--border); border-radius: 5px; }
+    .pagination [aria-current="page"] { color: var(--text); background: var(--accent); border-color: var(--accent); }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Clients</h1>
+    <p><a href="{{ base_url }}clients/new">Ajouter un client</a></p>
+    {% if totalClients == 0 %}
+        <p>Aucun client enregistré.</p>
+    {% else %}
+        <p class="muted">
+            Affichage de {{ firstItem }} à {{ lastItem }} sur {{ totalClients }} client{{ totalClients == 1 ? '' : 's' }}.
+        </p>
+        <div class="clients-table-wrap">
+            <table class="clients">
+                <thead>
+                    <tr>
+                        <th scope="col">Nom</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Contact</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for client in clients %}
+                        <tr>
+                            <td><a href="{{ base_url }}clients/{{ client.id_client }}">{{ client.nom }}</a></td>
+                            <td>{{ client.type_client }}</td>
+                            <td>{{ client.contact ?: '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if totalPages > 1 %}
+            <nav class="pagination" aria-label="Pagination des clients">
+                {% if currentPage > 1 %}
+                    <a rel="prev" href="{{ base_url }}clients?page={{ currentPage - 1 }}">Précédent</a>
+                {% endif %}
+
+                {% if pages[0] > 1 %}
+                    <a href="{{ base_url }}clients?page=1">1</a>
+                    {% if pages[0] > 2 %}<span aria-hidden="true">…</span>{% endif %}
+                {% endif %}
+
+                {% for page in pages %}
+                    {% if page == currentPage %}
+                        <span aria-current="page">{{ page }}</span>
+                    {% else %}
+                        <a href="{{ base_url }}clients?page={{ page }}">{{ page }}</a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if pages|last < totalPages %}
+                    {% if pages|last < totalPages - 1 %}<span aria-hidden="true">…</span>{% endif %}
+                    <a href="{{ base_url }}clients?page={{ totalPages }}">{{ totalPages }}</a>
+                {% endif %}
+
+                {% if currentPage < totalPages %}
+                    <a rel="next" href="{{ base_url }}clients?page={{ currentPage + 1 }}">Suivant</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

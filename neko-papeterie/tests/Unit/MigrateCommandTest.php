@@ -130,6 +130,27 @@ class MigrateCommandTest extends TestCase
         $this->assertCount(2, $names);
     }
 
+    public function testSqliteConnectionsEnforceForeignKeys(): void
+    {
+        $config = new Config([
+            'database' => [
+                'driver' => 'sqlite',
+                'file_path' => $this->dbPath,
+            ],
+        ]);
+
+        $db = DatabaseFactory::create($config);
+        $db->exec('CREATE TABLE parent (id INTEGER PRIMARY KEY)');
+        $db->exec(
+            'CREATE TABLE child (
+                parent_id INTEGER NOT NULL REFERENCES parent(id)
+            )'
+        );
+
+        $this->expectException(\PDOException::class);
+        $db->exec('INSERT INTO child (parent_id) VALUES (999)');
+    }
+
 
     public function testSplitSqlPreservesUtf8Characters(): void
     {
