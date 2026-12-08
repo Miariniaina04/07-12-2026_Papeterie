@@ -1,0 +1,58 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ title }} — Articles{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>{{ title }}</h1>
+    {% if errors is not empty %}
+        <div role="alert" aria-labelledby="form-errors-title">
+            <h2 id="form-errors-title">Corrigez les erreurs suivantes</h2>
+            <ul>
+                {% for error in errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <form method="post" action="{{ base_url }}articles{% if articleId %}/{{ articleId }}{% endif %}">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+        <p>
+            <label for="libelle">Libellé <span aria-hidden="true">*</span></label><br>
+            <input id="libelle" name="libelle" type="text" maxlength="120" required value="{{ values.libelle }}">
+            {% if errors.libelle is defined %}<br><span role="alert">{{ errors.libelle }}</span>{% endif %}
+        </p>
+
+        <p>
+            <label for="prix_ariary">Prix en Ariary <span aria-hidden="true">*</span></label><br>
+            <input id="prix_ariary" name="prix_ariary" type="number" min="0" step="1" required value="{{ values.prix_ariary }}">
+            {% if errors.prix_ariary is defined %}<br><span role="alert">{{ errors.prix_ariary }}</span>{% endif %}
+        </p>
+
+        <p>
+            <label for="id_categorie">Catégorie <span aria-hidden="true">*</span></label><br>
+            <select id="id_categorie" name="id_categorie" required>
+                <option value="">Choisir une catégorie</option>
+                {% for category in categories %}
+                    <option value="{{ category.id_categorie }}" {{ values.id_categorie == category.id_categorie ? 'selected' : '' }}>{{ category.libelle }}</option>
+                {% endfor %}
+            </select>
+            {% if errors.id_categorie is defined %}<br><span role="alert">{{ errors.id_categorie }}</span>{% endif %}
+        </p>
+
+        <p>
+            <label for="est_pack">Type</label><br>
+            <select id="est_pack" name="est_pack" required>
+                <option value="0" {{ values.est_pack == '0' ? 'selected' : '' }}>Article</option>
+                <option value="1" {{ values.est_pack == '1' ? 'selected' : '' }}>Pack</option>
+            </select>
+            {% if errors.est_pack is defined %}<br><span role="alert">{{ errors.est_pack }}</span>{% endif %}
+        </p>
+
+        <button type="submit">{{ articleId ? 'Enregistrer les modifications' : 'Créer l’article' }}</button>
+        <a href="{{ articleId ? base_url ~ 'articles/' ~ articleId : base_url ~ 'articles' }}">Annuler</a>
+    </form>
+</div>
+{% endblock %}

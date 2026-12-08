@@ -1,0 +1,81 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Articles — Neko Papeterie{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    .articles-table-wrap { overflow-x: auto; }
+    table.articles { width: 100%; border-collapse: collapse; }
+    .articles th, .articles td { padding: .7rem; border-bottom: 1px solid var(--border); text-align: left; }
+    .articles th { color: var(--muted); font-size: .85rem; }
+    .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
+    .pagination a, .pagination span { padding: .35rem .65rem; border: 1px solid var(--border); border-radius: 5px; }
+    .pagination [aria-current="page"] { color: var(--text); background: var(--accent); border-color: var(--accent); }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Articles</h1>
+    <p><a href="{{ base_url }}articles/new">Ajouter un article</a></p>
+    {% if totalArticles == 0 %}
+        <p>Aucun article enregistré.</p>
+    {% else %}
+        <p class="muted">
+            Affichage de {{ firstItem }} à {{ lastItem }} sur {{ totalArticles }} article{{ totalArticles == 1 ? '' : 's' }}.
+        </p>
+        <div class="articles-table-wrap">
+            <table class="articles">
+                <thead>
+                    <tr>
+                        <th scope="col">Libellé</th>
+                        <th scope="col">Catégorie</th>
+                        <th scope="col">Prix (Ar)</th>
+                        <th scope="col">Type</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for article in articles %}
+                        <tr>
+                            <td><a href="{{ base_url }}articles/{{ article.id_article }}">{{ article.libelle }}</a></td>
+                            <td>{{ article.categorie }}</td>
+                            <td>{{ article.prix_ariary|number_format(0, ',', ' ') }}</td>
+                            <td>{{ article.est_pack ? 'Pack' : 'Article' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if totalPages > 1 %}
+            <nav class="pagination" aria-label="Pagination des articles">
+                {% if currentPage > 1 %}
+                    <a rel="prev" href="{{ base_url }}articles?page={{ currentPage - 1 }}">Précédent</a>
+                {% endif %}
+
+                {% if pages[0] > 1 %}
+                    <a href="{{ base_url }}articles?page=1">1</a>
+                    {% if pages[0] > 2 %}<span aria-hidden="true">…</span>{% endif %}
+                {% endif %}
+
+                {% for page in pages %}
+                    {% if page == currentPage %}
+                        <span aria-current="page">{{ page }}</span>
+                    {% else %}
+                        <a href="{{ base_url }}articles?page={{ page }}">{{ page }}</a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if pages|last < totalPages %}
+                    {% if pages|last < totalPages - 1 %}<span aria-hidden="true">…</span>{% endif %}
+                    <a href="{{ base_url }}articles?page={{ totalPages }}">{{ totalPages }}</a>
+                {% endif %}
+
+                {% if currentPage < totalPages %}
+                    <a rel="next" href="{{ base_url }}articles?page={{ currentPage + 1 }}">Suivant</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}
