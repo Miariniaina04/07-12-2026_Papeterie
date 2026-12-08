@@ -4,33 +4,31 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use flight\database\SimplePdo;
+use App\Model\ArticleModel;
 use flight\Engine;
 use flight\Session;
-use PDO;
 
 final class ArticleController
 {
     /** @var Engine */
     private $app;
 
-    /** @var SimplePdo */
-    private $db;
+    private ArticleModel $articleModel;
 
     /** @var Session */
     private $session;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    public function __construct(Engine $app, ArticleModel $articleModel, Session $session)
     {
         $this->app = $app;
-        $this->db = $db;
+        $this->articleModel = $articleModel;
         $this->session = $session;
     }
 
     public function index(): void
     {
         $perPage = 10;
-        $totalArticles = (int) $this->db->fetchField('SELECT COUNT(*) FROM article');
+        $totalArticles = $this->articleModel->countAll();
         $totalPages = max(1, (int) ceil($totalArticles / $perPage));
 
         $requestedPage = $this->app->request()->query['page'];
@@ -42,14 +40,7 @@ final class ArticleController
         $page = min($validatedPage === false ? 1 : $validatedPage, $totalPages);
         $offset = ($page - 1) * $perPage;
 
-        $articles = $this->db->runQuery(
-            'SELECT a.id_article, a.libelle, a.prix_ariary, a.est_pack, c.libelle AS categorie
-             FROM article a
-             JOIN categorie c ON c.id_categorie = a.id_categorie
-             ORDER BY a.libelle COLLATE NOCASE ASC, a.id_article ASC
-             LIMIT ? OFFSET ?',
-            [$perPage, $offset]
-        )->fetchAll(PDO::FETCH_ASSOC);
+        $articles = $this->articleModel->paginate($perPage, $offset);
 
         $firstPageLink = max(1, $page - 2);
         $lastPageLink = min($totalPages, $page + 2);
@@ -84,6 +75,7 @@ final class ArticleController
         $this->renderForm('Nouvel article', [
             'libelle' => '',
             'prix_ariary' => '',
+            'stock' => '0',
             'est_pack' => '0',
             'id_categorie' => '',
         ], [], null);
@@ -103,17 +95,15 @@ final class ArticleController
             return;
         }
 
-        $this->db->runQuery(
-            'INSERT INTO article (libelle, prix_ariary, est_pack, id_categorie) VALUES (?, ?, ?, ?)',
-            [
-                $values['libelle'],
-                (int) $values['prix_ariary'],
-                (int) $values['est_pack'],
-                (int) $values['id_categorie'],
-            ]
+        $articleId = $this->articleModel->create(
+            $values['libelle'],
+            (int) $values['prix_ariary'],
+            $values['est_pack'] === '1',
+            (int) $values['id_categorie'],
+            (int) $values['stock']
         );
 
-        $this->app->redirect('/articles/' . (int) $this->db->lastInsertId());
+        $this->app->redirect('/articles/' . $articleId);
     }
 
     /**
@@ -130,6 +120,7 @@ final class ArticleController
         $this->renderForm('Modifier l’article', [
             'libelle' => (string) $article['libelle'],
             'prix_ariary' => (string) $article['prix_ariary'],
+            'stock' => (string) $article['quantite_disponible'],
             'est_pack' => (string) $article['est_pack'],
             'id_categorie' => (string) $article['id_categorie'],
         ], [], (int) $article['id_article']);
@@ -163,17 +154,13 @@ final class ArticleController
             return;
         }
 
-        $this->db->runQuery(
-            'UPDATE article
-             SET libelle = ?, prix_ariary = ?, est_pack = ?, id_categorie = ?
-             WHERE id_article = ?',
-            [
-                $values['libelle'],
-                (int) $values['prix_ariary'],
-                (int) $values['est_pack'],
-                (int) $values['id_categorie'],
-                (int) $article['id_article'],
-            ]
+        $this->articleModel->update(
+            (int) $article['id_article'],
+            $values['libelle'],
+            (int) $values['prix_ariary'],
+            $values['est_pack'] === '1',
+            (int) $values['id_categorie'],
+            (int) $values['stock']
         );
 
         $this->app->redirect('/articles/' . (int) $article['id_article']);
@@ -217,10 +204,7 @@ final class ArticleController
             return;
         }
 
-        $this->db->runQuery(
-            'DELETE FROM article WHERE id_article = ?',
-            [(int) $article['id_article']]
-        );
+        $this->articleModel->delete((int) $article['id_article']);
         $this->app->redirect('/articles');
     }
 
@@ -237,20 +221,11 @@ final class ArticleController
             return null;
         }
 
-        $row = $this->db->runQuery(
-            'SELECT a.id_article, a.libelle, a.prix_ariary, a.est_pack, a.id_categorie,
-                    c.libelle AS categorie
-             FROM article a
-             JOIN categorie c ON c.id_categorie = a.id_categorie
-             WHERE a.id_article = ?',
-            [$articleId]
-        )->fetch(PDO::FETCH_ASSOC);
-
-        return is_array($row) ? $row : null;
+        return $this->articleModel->findById((int) $articleId);
     }
 
     /**
-     * @return array{libelle: string, prix_ariary: string, est_pack: string, id_categorie: string}
+     * @return array{libelle: string, prix_ariary: string, stock: string, est_pack: string, id_categorie: string}
      */
     private function readFormValues(): array
     {
@@ -259,13 +234,14 @@ final class ArticleController
         return [
             'libelle' => $this->stringValue($data['libelle'] ?? null),
             'prix_ariary' => $this->stringValue($data['prix_ariary'] ?? null),
+            'stock' => $this->stringValue($data['stock'] ?? null),
             'est_pack' => $this->stringValue($data['est_pack'] ?? null),
             'id_categorie' => $this->stringValue($data['id_categorie'] ?? null),
         ];
     }
 
     /**
-     * @param array{libelle: string, prix_ariary: string, est_pack: string, id_categorie: string} $values
+     * @param array{libelle: string, prix_ariary: string, stock: string, est_pack: string, id_categorie: string} $values
      * @return array<string, string>
      */
     private function validateArticle(array $values, ?int $articleId = null): array
@@ -278,13 +254,7 @@ final class ArticleController
         } elseif ($labelLength === null || $labelLength > 120) {
             $errors['libelle'] = 'Le libellé ne doit pas dépasser 120 caractères.';
         } else {
-            $sql = 'SELECT COUNT(*) FROM article WHERE libelle = ?';
-            $params = [$values['libelle']];
-            if ($articleId !== null) {
-                $sql .= ' AND id_article <> ?';
-                $params[] = $articleId;
-            }
-            if ((int) $this->db->fetchField($sql, $params) > 0) {
+            if ($this->articleModel->countWithLabel($values['libelle'], $articleId) > 0) {
                 $errors['libelle'] = 'Un article avec ce libellé existe déjà.';
             }
         }
@@ -300,15 +270,26 @@ final class ArticleController
             $errors['est_pack'] = 'Choisissez si l’article est un pack.';
         }
 
+        if ($values['est_pack'] === '0') {
+            $stock = filter_var($values['stock'], FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 0],
+            ]);
+            if ($stock === false) {
+                $errors['stock'] = 'Le stock doit être un nombre entier positif ou nul.';
+            }
+        }
+
+        if ($articleId !== null) {
+            $currentType = $this->articleModel->findPackFlag($articleId);
+            if ($currentType === null || $currentType !== (int) $values['est_pack']) {
+                $errors['est_pack'] = 'Le type article/pack ne peut pas être modifié après sa création.';
+            }
+        }
+
         $categoryId = filter_var($values['id_categorie'], FILTER_VALIDATE_INT, [
             'options' => ['min_range' => 1],
         ]);
-        if ($categoryId === false
-            || (int) $this->db->fetchField(
-                'SELECT COUNT(*) FROM categorie WHERE id_categorie = ?',
-                [$categoryId]
-            ) !== 1
-        ) {
+        if ($categoryId === false || !$this->articleModel->categoryExists((int) $categoryId)) {
             $errors['id_categorie'] = 'Sélectionnez une catégorie valide.';
         }
 
@@ -316,23 +297,20 @@ final class ArticleController
     }
 
     /**
-     * @param array{libelle: string, prix_ariary: string, est_pack: string, id_categorie: string} $values
+     * @param array{libelle: string, prix_ariary: string, stock: string, est_pack: string, id_categorie: string} $values
      * @param array<string, string> $errors
      */
     private function renderForm(string $title, array $values, array $errors, ?int $articleId): void
     {
         $token = $this->csrfToken();
-        $categories = $this->db->runQuery(
-            'SELECT id_categorie, libelle FROM categorie ORDER BY libelle COLLATE NOCASE'
-        )->fetchAll(PDO::FETCH_ASSOC);
-
         $this->app->render('articles/form', [
             'title' => $title,
             'values' => $values,
             'errors' => $errors,
             'articleId' => $articleId,
             'csrfToken' => $token,
-            'categories' => $categories,
+            'categories' => $this->articleModel->findAllCategories(),
+            'isEdit' => $articleId !== null,
         ]);
     }
 
@@ -350,15 +328,7 @@ final class ArticleController
 
     private function countReferences(int $articleId): int
     {
-        return (int) $this->db->fetchField(
-            'SELECT
-                (SELECT COUNT(*) FROM historique_prix_article WHERE id_article = ?)
-              + (SELECT COUNT(*) FROM composition_pack WHERE id_pack = ? OR id_article_composant = ?)
-              + (SELECT COUNT(*) FROM ligne_vente WHERE id_article = ?)
-              + (SELECT COUNT(*) FROM liste_fourniture WHERE id_article = ?)
-              + (SELECT COUNT(*) FROM ligne_commande WHERE id_article = ?)',
-            [$articleId, $articleId, $articleId, $articleId, $articleId, $articleId]
-        );
+        return $this->articleModel->countReferences($articleId);
     }
 
     private function csrfToken(): string

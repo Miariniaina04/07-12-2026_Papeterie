@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\ArticleController;
+use App\Model\ArticleModel;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use flight\database\SimplePdo;
@@ -40,12 +41,52 @@ class ArticleControllerTest extends TestCase
         $db->exec(
             'CREATE TABLE composition_pack (
                 id_pack INTEGER REFERENCES article(id_article),
-                id_article_composant INTEGER REFERENCES article(id_article)
+                id_article_composant INTEGER REFERENCES article(id_article),
+                quantite INTEGER NOT NULL DEFAULT 1
             )'
         );
         $db->exec('CREATE TABLE ligne_vente (id_article INTEGER REFERENCES article(id_article))');
         $db->exec('CREATE TABLE liste_fourniture (id_article INTEGER REFERENCES article(id_article))');
         $db->exec('CREATE TABLE ligne_commande (id_article INTEGER REFERENCES article(id_article))');
+        $db->exec('CREATE TABLE vente (id_vente INTEGER PRIMARY KEY)');
+        $db->exec(
+            "CREATE TABLE mouvement_stock (
+                id_mouvement INTEGER PRIMARY KEY,
+                id_article INTEGER NOT NULL REFERENCES article(id_article),
+                type_mouvement TEXT NOT NULL CHECK (type_mouvement IN ('ENTREE', 'SORTIE_VENTE', 'AJUSTEMENT', 'RETOUR')),
+                quantite INTEGER NOT NULL CHECK (
+                    quantite <> 0
+                    AND (type_mouvement <> 'ENTREE' OR quantite > 0)
+                    AND (type_mouvement <> 'SORTIE_VENTE' OR quantite < 0)
+                    AND (type_mouvement <> 'RETOUR' OR quantite > 0)
+                ),
+                date_mouvement TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                id_vente INTEGER REFERENCES vente(id_vente) ON DELETE SET NULL,
+                id_utilisateur INTEGER,
+                commentaire TEXT
+            )"
+        );
+        $db->exec(
+            'CREATE VIEW v_stock_actuel AS
+             WITH stock_simple AS (
+                 SELECT id_article, SUM(quantite) AS quantite_disponible
+                 FROM mouvement_stock GROUP BY id_article
+             )
+             SELECT a.id_article, a.libelle, a.est_pack,
+                    COALESCE(s.quantite_disponible, 0) AS quantite_disponible
+             FROM article a LEFT JOIN stock_simple s ON s.id_article = a.id_article
+             WHERE a.est_pack = 0
+             UNION ALL
+             SELECT p.id_article, p.libelle, p.est_pack,
+                    CASE WHEN COUNT(cp.id_article_composant) = 0 THEN 0
+                         ELSE COALESCE(MIN(COALESCE(s.quantite_disponible, 0) / cp.quantite), 0)
+                    END AS quantite_disponible
+             FROM article p
+             LEFT JOIN composition_pack cp ON cp.id_pack = p.id_article
+             LEFT JOIN stock_simple s ON s.id_article = cp.id_article_composant
+             WHERE p.est_pack = 1
+             GROUP BY p.id_article, p.libelle, p.est_pack'
+        );
         $db->runQuery('INSERT INTO categorie (id_categorie, libelle) VALUES (?, ?)', [1, 'Cahiers']);
 
         for ($id = 1; $id <= 12; $id++) {
@@ -84,7 +125,7 @@ class ArticleControllerTest extends TestCase
                 })
             );
 
-        (new ArticleController($app, $this->createDb(), $this->session))->index();
+        (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->index();
     }
 
     public function testShowRendersArticleAndMissingArticleReturns404(): void
@@ -99,11 +140,11 @@ class ArticleControllerTest extends TestCase
                         && $data['article']['categorie'] === 'Cahiers';
                 })
             );
-        (new ArticleController($app, $this->createDb(), $this->session))->show(1);
+        (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->show(1);
 
         $missingApp = $this->createApp(new Request());
         $missingApp->expects($this->once())->method('halt')->with(404, 'Article introuvable.');
-        (new ArticleController($missingApp, $this->createDb(), $this->session))->show(999);
+        (new ArticleController($missingApp, new ArticleModel($this->createDb()), $this->session))->show(999);
     }
 
     public function testCreateRendersFormWithCategoriesAndCsrfToken(): void
@@ -120,7 +161,7 @@ class ArticleControllerTest extends TestCase
                 })
             );
 
-        (new ArticleController($app, $this->createDb(), $this->session))->create();
+        (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->create();
     }
 
     public function testStoreRejectsInvalidFields(): void
@@ -149,7 +190,7 @@ class ArticleControllerTest extends TestCase
                 })
             );
 
-        (new ArticleController($app, $this->createDb(), $this->session))->store();
+        (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->store();
         $this->assertSame(12, $this->articleCount());
     }
 
@@ -173,7 +214,7 @@ class ArticleControllerTest extends TestCase
                     return isset($data['errors']['libelle']);
                 })
             );
-        (new ArticleController($app, $this->createDb(), $this->session))->store();
+        (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->store();
 
         $badTokenRequest = new Request();
         $badTokenRequest->data = new Collection(['_csrf' => 'incorrect']);
@@ -181,7 +222,7 @@ class ArticleControllerTest extends TestCase
         $badTokenApp->expects($this->once())
             ->method('halt')
             ->with(403, 'Jeton de sécurité invalide. Rechargez le formulaire.');
-        (new ArticleController($badTokenApp, $this->createDb(), $this->session))->store();
+        (new ArticleController($badTokenApp, new ArticleModel($this->createDb()), $this->session))->store();
         $this->assertSame(12, $this->articleCount());
     }
 
@@ -193,19 +234,25 @@ class ArticleControllerTest extends TestCase
             '_csrf' => 'valid-token',
             'libelle' => 'Nouveau cahier',
             'prix_ariary' => '2500',
-            'est_pack' => '1',
+            'stock' => '25',
+            'est_pack' => '0',
             'id_categorie' => '1',
         ]);
         $app = $this->createApp($request);
         $app->expects($this->once())->method('redirect')->with('/articles/13');
 
-        (new ArticleController($app, $this->createDb(), $this->session))->store();
+        (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->store();
         $article = $this->createDb()
             ->runQuery('SELECT libelle, prix_ariary, est_pack FROM article WHERE id_article = 13')
             ->fetch(\PDO::FETCH_ASSOC);
         $this->assertSame('Nouveau cahier', $article['libelle']);
         $this->assertSame(2500, (int) $article['prix_ariary']);
-        $this->assertSame(1, (int) $article['est_pack']);
+        $this->assertSame(0, (int) $article['est_pack']);
+        $stock = $this->createDb()->runQuery(
+            'SELECT type_mouvement, quantite FROM mouvement_stock WHERE id_article = 13'
+        )->fetch(\PDO::FETCH_ASSOC);
+        $this->assertSame('ENTREE', $stock['type_mouvement']);
+        $this->assertSame(25, (int) $stock['quantite']);
     }
 
     public function testUpdateChangesArticle(): void
@@ -216,18 +263,113 @@ class ArticleControllerTest extends TestCase
             '_csrf' => 'valid-token',
             'libelle' => 'Article renommé',
             'prix_ariary' => '0',
+            'stock' => '35',
             'est_pack' => '0',
             'id_categorie' => '1',
         ]);
         $app = $this->createApp($request);
         $app->expects($this->once())->method('redirect')->with('/articles/1');
 
-        (new ArticleController($app, $this->createDb(), $this->session))->update(1);
+        (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->update(1);
         $article = $this->createDb()
             ->runQuery('SELECT libelle, prix_ariary FROM article WHERE id_article = 1')
             ->fetch(\PDO::FETCH_ASSOC);
         $this->assertSame('Article renommé', $article['libelle']);
         $this->assertSame(0, (int) $article['prix_ariary']);
+        $stock = $this->createDb()->runQuery(
+            'SELECT type_mouvement, quantite FROM mouvement_stock WHERE id_article = 1'
+        )->fetch(\PDO::FETCH_ASSOC);
+        $this->assertSame('AJUSTEMENT', $stock['type_mouvement']);
+        $this->assertSame(35, (int) $stock['quantite']);
+    }
+
+    public function testUpdateRecordsSignedStockAdjustmentAndRejectsNegativeQuantity(): void
+    {
+        $this->createDb()->runQuery(
+            "INSERT INTO mouvement_stock (id_article, type_mouvement, quantite) VALUES (?, 'ENTREE', ?)",
+            [1, 20]
+        );
+        $this->session->set('article_csrf_token', 'valid-token');
+        $request = new Request();
+        $request->data = new Collection([
+            '_csrf' => 'valid-token',
+            'libelle' => 'Article 01',
+            'prix_ariary' => '1001',
+            'stock' => '12',
+            'est_pack' => '0',
+            'id_categorie' => '1',
+        ]);
+        $app = $this->createApp($request);
+        $app->expects($this->once())->method('redirect')->with('/articles/1');
+        (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->update(1);
+
+        $this->assertSame(12, (int) $this->createDb()->fetchField(
+            'SELECT quantite_disponible FROM v_stock_actuel WHERE id_article = 1'
+        ));
+        $adjustment = $this->createDb()->runQuery(
+            "SELECT quantite FROM mouvement_stock WHERE id_article = 1 AND type_mouvement = 'AJUSTEMENT'"
+        )->fetch(\PDO::FETCH_ASSOC);
+        $this->assertSame(-8, (int) $adjustment['quantite']);
+
+        $invalidRequest = new Request();
+        $invalidRequest->data = new Collection([
+            '_csrf' => 'valid-token',
+            'libelle' => 'Article 01',
+            'prix_ariary' => '1001',
+            'stock' => '-1',
+            'est_pack' => '0',
+            'id_categorie' => '1',
+        ]);
+        $invalidApp = $this->createApp($invalidRequest);
+        $invalidApp->expects($this->once())
+            ->method('render')
+            ->with(
+                'articles/form',
+                $this->callback(static function (array $data): bool {
+                    return isset($data['errors']['stock']);
+                })
+            );
+        (new ArticleController($invalidApp, new ArticleModel($this->createDb()), $this->session))->update(1);
+
+        $this->assertSame(12, (int) $this->createDb()->fetchField(
+            'SELECT quantite_disponible FROM v_stock_actuel WHERE id_article = 1'
+        ));
+    }
+
+    public function testPackStockCannotBeSetDirectly(): void
+    {
+        $this->session->set('article_csrf_token', 'valid-token');
+        $request = new Request();
+        $request->data = new Collection([
+            '_csrf' => 'valid-token',
+            'libelle' => 'Pack test',
+            'prix_ariary' => '2500',
+            'stock' => '99',
+            'est_pack' => '1',
+            'id_categorie' => '1',
+        ]);
+        $app = $this->createApp($request);
+        $app->expects($this->once())->method('redirect')->with('/articles/13');
+        (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->store();
+
+        $db = $this->createDb();
+        $db->runQuery('INSERT INTO composition_pack (id_pack, id_article_composant, quantite) VALUES (?, ?, ?)', [13, 1, 2]);
+        $db->runQuery('INSERT INTO composition_pack (id_pack, id_article_composant, quantite) VALUES (?, ?, ?)', [13, 2, 3]);
+        $db->runQuery(
+            "INSERT INTO mouvement_stock (id_article, type_mouvement, quantite) VALUES (?, 'ENTREE', ?)",
+            [1, 20]
+        );
+        $db->runQuery(
+            "INSERT INTO mouvement_stock (id_article, type_mouvement, quantite) VALUES (?, 'ENTREE', ?)",
+            [2, 12]
+        );
+
+        $this->assertSame(4, (int) $db->fetchField(
+            'SELECT quantite_disponible FROM v_stock_actuel WHERE id_article = 13'
+        ));
+        $this->assertSame(0, (int) $db->fetchField(
+            'SELECT COUNT(*) FROM mouvement_stock WHERE id_article = 13'
+        ));
     }
 
     public function testDeleteRequiresConfirmationAndRemovesUnreferencedArticle(): void
@@ -244,13 +386,13 @@ class ArticleControllerTest extends TestCase
                         && $data['csrfToken'] === 'stable-token';
                 })
             );
-        (new ArticleController($confirmApp, $this->createDb(), $this->session))->confirmDelete(12);
+        (new ArticleController($confirmApp, new ArticleModel($this->createDb()), $this->session))->confirmDelete(12);
 
         $request = new Request();
         $request->data = new Collection(['_csrf' => 'stable-token']);
         $app = $this->createApp($request);
         $app->expects($this->once())->method('redirect')->with('/articles');
-        (new ArticleController($app, $this->createDb(), $this->session))->destroy(12);
+        (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->destroy(12);
         $this->assertSame(11, $this->articleCount());
     }
 
@@ -268,7 +410,7 @@ class ArticleControllerTest extends TestCase
                 'Cet article ne peut pas être supprimé car il est utilisé dans des ventes, commandes ou listes.'
             );
 
-        (new ArticleController($app, $this->createDb(), $this->session))->destroy(1);
+        (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->destroy(1);
         $this->assertSame(12, $this->articleCount());
     }
 
