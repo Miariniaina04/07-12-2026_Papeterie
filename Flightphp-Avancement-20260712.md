@@ -23,13 +23,13 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Organisation du binôme | À faire | 07-12-2026 |
-| 2 | Environnement installé | À faire | 07-12-2026 |
-| 3 | Premier « Hello » avec Flight | À faire | 07-12-2026 |
-| 4 | Cahier des charges lu et note de recherche commencée | À faire | 07-12-2026 |
+| 1 | Organisation du binôme |À faire | 07-12-2026 |
+| 2 | Environnement installé | Terminé | 07-12-2026 |
+| 3 | Premier « Hello » avec Flight | Terminé | 07-12-2026 |
+| 4 | Cahier des charges lu et note de recherche commencée | Terminé | 07-12-2026 |
 | 5 | Modèle de données et base SQLite | Terminé | 07-12-2026 |
-| 6 | Première entité de bout en bout (clients) | À faire | 07-12-2026 |
-| 7 | Authentification et rôles | À faire | 07-12-2026 |
+| 6 | Première entité de bout en bout (clients) | Terminé | 07-12-2026 |
+| 7 | Authentification et rôles | En cours | 07-12-2026 |
 | 8 | Maquettes et retours visuels | À faire | 07-12-2026 |
 | 9 | Jalon de fin de séance | À faire | 07-12-2026 |
 
@@ -77,7 +77,7 @@
 
 - [x] Cahier des charges lu par les deux membres
 - [x] Rôles et droits de chaque rôle définis (tableau ci-dessous)
-- [ ] Réponses aux pistes de recherche commencées
+- [x] Réponses aux pistes de recherche commencées
 
 **Droits par rôle :**
 
