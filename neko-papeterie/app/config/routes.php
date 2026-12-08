@@ -29,6 +29,17 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/clients/@id:[0-9]+', [ClientController::class, 'show']);
         $router->get('/clients/@id:[0-9]+/edit', [ClientController::class, 'edit']);
         $router->post('/clients/@id:[0-9]+', [ClientController::class, 'update']);
+        $router->get('/clients/@id:[0-9]+/delete', [ClientController::class, 'confirmDelete']);
+        $router->post('/clients/@id:[0-9]+/delete', [ClientController::class, 'destroy']);
+
+        $router->get('/articles', [ArticleController::class, 'index']);
+        $router->get('/articles/new', [ArticleController::class, 'create']);
+        $router->post('/articles', [ArticleController::class, 'store']);
+        $router->get('/articles/@id:[0-9]+', [ArticleController::class, 'show']);
+        $router->get('/articles/@id:[0-9]+/edit', [ArticleController::class, 'edit']);
+        $router->post('/articles/@id:[0-9]+', [ArticleController::class, 'update']);
+        $router->get('/articles/@id:[0-9]+/delete', [ArticleController::class, 'confirmDelete']);
+        $router->post('/articles/@id:[0-9]+/delete', [ArticleController::class, 'destroy']);
 
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
