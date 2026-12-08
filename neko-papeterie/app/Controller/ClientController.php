@@ -173,6 +173,52 @@ final class ClientController
 
     /**
      * @param string|int $id
+     */
+    public function confirmDelete($id): void
+    {
+        $client = $this->findClient($id);
+        if ($client === null) {
+            $this->app->halt(404, 'Client introuvable.');
+            return;
+        }
+
+        $this->renderDeleteConfirmation($client);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function destroy($id): void
+    {
+        $client = $this->findClient($id);
+        if ($client === null) {
+            $this->app->halt(404, 'Client introuvable.');
+            return;
+        }
+
+        if (!$this->hasValidCsrfToken()) {
+            $this->app->halt(403, 'Jeton de sécurité invalide. Rechargez la page.');
+            return;
+        }
+
+        $linkedSales = (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM vente WHERE id_client = ?',
+            [(int) $client['id_client']]
+        );
+        if ($linkedSales > 0) {
+            $this->app->halt(
+                409,
+                'Ce client ne peut pas être supprimé car il est associé à une ou plusieurs ventes.'
+            );
+            return;
+        }
+
+        $this->db->runQuery('DELETE FROM client WHERE id_client = ?', [(int) $client['id_client']]);
+        $this->app->redirect('/clients');
+    }
+
+    /**
+     * @param string|int $id
      * @return array<string, mixed>|null
      */
     private function findClient($id): ?array
@@ -252,6 +298,29 @@ final class ClientController
             'clientId' => $clientId,
             'csrfToken' => $token,
             'clientTypes' => self::CLIENT_TYPES,
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $client
+     */
+    private function renderDeleteConfirmation(array $client): void
+    {
+        $token = $this->session->get('client_csrf_token');
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set('client_csrf_token', $token);
+        }
+
+        $linkedSales = (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM vente WHERE id_client = ?',
+            [(int) $client['id_client']]
+        );
+
+        $this->app->render('clients/delete', [
+            'client' => $client,
+            'csrfToken' => $token,
+            'linkedSales' => $linkedSales,
         ]);
     }
 

@@ -25,3 +25,76 @@ composer create-project flightphp/skeleton neko-papeterie/
 cd neko-papeterie/
 composer start
 ```
+
+## Envoye les Flightphp .md  (terminer)
+```bash
+cd ..
+git status --short
+git add Flightphp-Avancement-20260712.md \
+    Flightphp-Avancement-20261208.md
+git commit -m "prepa 1 : flightphp .md"
+git push -u origin main
+```
+
+## preparer la branch main sans feature/articles (a faire)
+Depuis la racine du dépôt, vérifier que la branche active est `main` et lire
+tout l'état Git. Ne pas faire `git add .`.
+```bash
+git status --short
+git branch --show-current
+```
+
+Ajouter seulement les hunks concernant les clients dans les fichiers partagés.
+Quand `git add -p` le demande, choisir les hunks clients et laisser les hunks
+articles non indexés. Si un hunk mélange les deux fonctionnalités, utiliser
+l'option `s` pour le découper. Ne pas faire ensuite `git add` de ces deux fichiers en entier.
+```bash
+git add -p neko-papeterie/app/config/routes.php
+git add -p neko-papeterie/app/views/layout.twig
+git add neko-papeterie/app/Controller/ClientController.php \
+  neko-papeterie/app/views/clients/ \
+  neko-papeterie/tests/Unit/ClientControllerTest.php
+```
+
+Ajouter aussi, un par un, les autres fichiers non liés aux articles que l'on veut
+inclure dans `main` (par exemple les scripts SQL et les fichiers d'avancement).
+Ne pas ajouter `ArticleController.php`, `app/views/articles/` ni
+`ArticleControllerTest.php`.
+Vérifier soigneusement l'index avant de créer le commit :
+```bash
+git diff --cached --stat
+git diff --cached
+```
+```bash
+git commit -m "Complete non-article project updates"
+git push origin main
+```
+
+## feature/articles
+Après le commit de `main`, les hunks articles laissés non indexés sont toujours
+dans le répertoire de travail. Créer la branche depuis ce `main` :
+```bash
+git switch -c feature/articles
+```
+
+Ajouter les nouveaux fichiers articles puis uniquement les hunks articles
+restants dans les fichiers partagés :
+```bash
+git add neko-papeterie/app/Controller/ArticleController.php \
+  neko-papeterie/app/views/articles/ \
+  neko-papeterie/tests/Unit/ArticleControllerTest.php
+git add -p neko-papeterie/app/config/routes.php
+git add -p neko-papeterie/app/views/layout.twig
+
+git diff --cached
+git commit -m "Add article CRUD"
+git push -u origin feature/articles
+```
+
+Pour revenir sur `main` sans les changements articles, vérifier d'abord que le
+commit articles est bien créé et que l'index est vide, puis changer de branche.
+Ne pas utiliser `git pull` pour cela : `git switch` suffit.
+```bash
+git status --short
+git switch main
+```

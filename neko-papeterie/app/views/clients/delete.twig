@@ -1,0 +1,20 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Supprimer {{ client.nom }} — Client{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Confirmer la suppression</h1>
+    <p>Voulez-vous vraiment supprimer le client « {{ client.nom }} » ? Cette action est définitive.</p>
+
+    {% if linkedSales > 0 %}
+        <p role="alert">Suppression impossible : ce client est associé à {{ linkedSales }} vente{{ linkedSales == 1 ? '' : 's' }}.</p>
+    {% else %}
+        <form method="post" action="{{ base_url }}clients/{{ client.id_client }}/delete">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            <button type="submit">Confirmer la suppression</button>
+            <a href="{{ base_url }}clients/{{ client.id_client }}">Annuler</a>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}

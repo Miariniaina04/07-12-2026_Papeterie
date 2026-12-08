@@ -39,6 +39,12 @@ class ClientControllerTest extends TestCase
                 contact TEXT
             )"
         );
+        $db->exec(
+            'CREATE TABLE vente (
+                id_vente INTEGER PRIMARY KEY,
+                id_client INTEGER REFERENCES client(id_client)
+            )'
+        );
 
         for ($id = 1; $id <= 12; $id++) {
             $db->runQuery(
@@ -254,6 +260,59 @@ class ClientControllerTest extends TestCase
         $this->assertSame('Client modifié', $client['nom']);
         $this->assertSame('ETABLISSEMENT', $client['type_client']);
         $this->assertSame('034 555 111', $client['contact']);
+    }
+
+    public function testConfirmDeleteRendersConfirmationForClientWithoutSales(): void
+    {
+        $this->session->set('client_csrf_token', 'stable-token');
+        $app = $this->createApp(new Request());
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'clients/delete',
+                $this->callback(static function (array $data): bool {
+                    return (int) $data['client']['id_client'] === 1
+                        && $data['linkedSales'] === 0
+                        && $data['csrfToken'] === 'stable-token';
+                })
+            );
+
+        (new ClientController($app, $this->createDb(), $this->session))->confirmDelete(1);
+    }
+
+    public function testDestroyDeletesClientAfterValidConfirmation(): void
+    {
+        $this->session->set('client_csrf_token', 'valid-token');
+        $request = new Request();
+        $request->data = new Collection(['_csrf' => 'valid-token']);
+        $app = $this->createApp($request);
+        $app->expects($this->once())->method('redirect')->with('/clients');
+
+        (new ClientController($app, $this->createDb(), $this->session))->destroy(12);
+
+        $this->assertSame(0, (int) $this->createDb()->fetchField(
+            'SELECT COUNT(*) FROM client WHERE id_client = ?',
+            [12]
+        ));
+    }
+
+    public function testDestroyProtectsClientReferencedBySales(): void
+    {
+        $this->createDb()->runQuery('INSERT INTO vente (id_vente, id_client) VALUES (?, ?)', [1, 1]);
+        $this->session->set('client_csrf_token', 'valid-token');
+        $request = new Request();
+        $request->data = new Collection(['_csrf' => 'valid-token']);
+        $app = $this->createApp($request);
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(
+                409,
+                'Ce client ne peut pas être supprimé car il est associé à une ou plusieurs ventes.'
+            );
+
+        (new ClientController($app, $this->createDb(), $this->session))->destroy(1);
+
+        $this->assertSame(12, $this->clientCount());
     }
 
     private function createDb(): SimplePdo
