@@ -9,6 +9,7 @@
  */
 
 use App\Controller\HelloController;
+use App\Controller\ArticleController;
 use App\Controller\ClientController;
 use App\Controller\HomeController;
 use App\Controller\PostController;

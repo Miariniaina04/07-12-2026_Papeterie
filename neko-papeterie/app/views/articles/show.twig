@@ -1,0 +1,22 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ article.libelle }} — Article{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>{{ article.libelle }}</h1>
+    <dl>
+        <dt>Catégorie</dt>
+        <dd>{{ article.categorie }}</dd>
+        <dt>Prix</dt>
+        <dd>{{ article.prix_ariary|number_format(0, ',', ' ') }} Ar</dd>
+        <dt>Type</dt>
+        <dd>{{ article.est_pack ? 'Pack' : 'Article' }}</dd>
+    </dl>
+    <p>
+        <a href="{{ base_url }}articles/{{ article.id_article }}/edit">Modifier</a>
+        · <a href="{{ base_url }}articles/{{ article.id_article }}/delete">Supprimer</a>
+        · <a href="{{ base_url }}articles">Retour à la liste</a>
+    </p>
+</div>
+{% endblock %}
