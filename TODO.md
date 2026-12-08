@@ -13,6 +13,19 @@
 > separer le crud et etape 6 de l'article
 
 - [x] envoye les fichier utile flightphp
-- [ ] envoye les modification pour client
-- [ ] separer et envoye features/articles sur 1 autre branche
-- [ ] revenir sur la branche principale
+- [x] envoye les modification pour client
+- [x] separer et envoye features/articles sur 1 autre branche
+- [x] revenir sur la branche principale
+
+## reperage
+- [x] voir les choses a modifier dans le schemas
+- [x] modifier le schema si necessaire selon la demande du sujet (pas besoin de modifier: liste, detail, crud)
+- [x] merger les 2 branch
+- [ ] ajout de modele 
+  - [ ] client
+  - [ ] article
+- [ ] faire la gestion des stock pour article
+  - [x] base
+  - [ ] route
+  - [ ] constroller
+  - [ ] page

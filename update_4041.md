@@ -1,0 +1,30 @@
+# Etape 1
+### Gestion git
+```bash
+# creer un branche pour stock
+git switch -c feature/articles/stock
+```
+
+### Stock - 08-12-2026:13:41
+- [mouvement_stock](./Base/2026-12-08_08_mvt_stock.sql)
+  - creation du table mouvement_stock
+  - view v_stock_actuel
+
+- [donnee test mouvement_stock](./Base/2026-12-08_09_donnee-test_mvt-stock.sql)
+
+### document ajouter / modifier
+* **Base - script**
+- [table mouvement_stock & vue & trigger](./Base/2026-12-08_08_mvt_stock.sql)
+- [donnee test mouvement de stock](./Base/2026-12-08_09_donnee-test_mvt-stock.sql)
+- [schemas](./Base/schema.sql)
+- [seed](./Base/seed.sql)
+-[migration stock](neko-papeterie/migrations/20261208110000_stock_management.sql)
+
+* **Controller**
+- [ArticleController.php](./neko-papeterie/app/Controller/ArticleController.php)
+- [ArticleControllerTest.php](./neko-papeterie/tests/Unit/ArticleControllerTest.php)
+
+* **View**
+- [index.twig](./neko-papeterie/app/views/articles/index.twig)
+- [show.twig](./neko-papeterie/app/views/articles/show.twig)
+- [form.twig](./neko-papeterie/app/views/articles/form.twig)

@@ -22,11 +22,11 @@
 
 ## Prérequis : niveau 1 validé
 
-- [ ] Inscription, connexion et déconnexion fonctionnent (mot de passe haché)
-- [ ] Les rôles et la protection des routes fonctionnent
-- [ ] Les clients : liste, détail, création, modification et suppression avec confirmation
-- [ ] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
-- [ ] Le `README` permet de lancer le projet
+- [ ] Inscription, connexion et déconnexion fonctionnent (mot de passe haché) (a faire)
+- [ ] Les rôles et la protection des routes fonctionnent (a faire)
+- [x] Les clients : liste, détail, création, modification et suppression avec confirmation
+- [x] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
+- [ ] Le `README` permet de lancer le projet (a faire)
 
 **Points du niveau 1 encore fragiles à corriger avant de continuer :** …
 
@@ -36,14 +36,14 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | À faire | … |
-| 2 | Commandes et lignes de commande | À faire | … |
-| 3 | Tri, recherche et filtres | À faire | … |
-| 4 | Formulaires complets | À faire | … |
-| 5 | Suppression logique et suppression définitive | À faire | … |
-| 6 | Tableau de bord | À faire | … |
-| 7 | Profil et paramètres | À faire | … |
-| 8 | Navigation et retours à l'utilisateur | À faire | … |
+| 1 | Produits et catégories | Bloqué | 08-12-2026 |
+| 2 | Commandes et lignes de commande | À faire | 08-12-202608-12-2026 |
+| 3 | Tri, recherche et filtres | À faire | 08-12-202608-12-2026 |
+| 4 | Formulaires complets | À faire | 08-12-202608-12-2026 |
+| 5 | Suppression logique et suppression définitive | À faire | 08-12-202608-12-2026 |
+| 6 | Tableau de bord | À faire | 08-12-202608-12-2026 |
+| 7 | Profil et paramètres | À faire | 08-12-202608-12-2026 |
+| 8 | Navigation et retours à l'utilisateur | À faire | 08-12-202608-12-2026 |
 | 9 | Design finalisé | À faire | … |
 | 10 | Jalon final et démonstration | À faire | … |
 
@@ -53,11 +53,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Category` et `Product` ajoutées au schéma | [ ] | … | … |
-| Liste des produits avec leur catégorie | [ ] | … | … |
-| Détail d'un produit | [ ] | … | … |
-| Création et modification d'un produit (prix, stock, catégorie) | [ ] | … | … |
-| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [ ] | … | … |
+| Tables `Category` et `Product` ajoutées au schéma | `terminer` | 08-12-2026 | 4041 |
+| Liste des produits avec leur catégorie | `terminer` | 08-12-2026 | 4041 |
+| Détail d'un produit | `terminer` | 08-12-2026 | 4041 |
+| Création et modification d'un produit (prix, stock, catégorie) | `Bloqué`| 08-12-2026 | 4041 |
+| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [a faire] | 08-12-2026 | 4327 |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
@@ -69,11 +69,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [ ] | … | … |
-| Création d'une commande avec plusieurs lignes | [ ] | … | … |
-| Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
-| Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
+| Tables `Order` et `OrderLine` ajoutées au schéma | `terminer` | 08-12-2026 | 4041 |
+| Création d'une commande avec plusieurs lignes | `terminer` | 08-12-2026 | 4041 |
+| Prix unitaire copié dans la ligne (`unit_price`) | `terminer` | 08-12-2026 | 4041 |
+| Total de la commande recalculé à chaque modification des lignes | en cours | 08-12-2026 | 4041 |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | en cours | 08-12-2026 | 4041 |
 | Liste et détail d'une commande avec le client et les lignes | [ ] | … | … |
 | Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
 | Annulation d'une commande par le gestionnaire | [ ] | … | … |
@@ -223,7 +223,9 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| etape 1 | gemini | table article - categorie - stock | aucun | aucun |
+| etape 2 | gemini | table commande - ligne_commande - status(`en cours`, `valider`, `livrer`, `annuler`) | structure recommander pour ajouter status | mettre status dans 1 autre table mais pas faire 1 colonne CHECK |
+
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
