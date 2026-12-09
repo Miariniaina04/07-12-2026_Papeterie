@@ -1,0 +1,56 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Commandes{% endblock %}
+
+{% block body %}
+    <h1>Commandes</h1>
+    <p class="muted">{{ totalCommandes }} commande(s)</p>
+
+    {% if commandes is empty %}
+        <section class="card">
+            <p>Aucune commande pour le moment.</p>
+        </section>
+    {% else %}
+        <section class="card">
+            <p class="muted">Affichage de {{ firstItem }} à {{ lastItem }} sur {{ totalCommandes }}</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Commande</th>
+                        <th>Date</th>
+                        <th>Client</th>
+                        <th>Créée par</th>
+                        <th>Statut</th>
+                        <th>Total</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for commande in commandes %}
+                        <tr>
+                            <td><a href="{{ base_url }}commandes/{{ commande.id_commande }}">#{{ commande.id_commande }}</a></td>
+                            <td>{{ commande.date_commande }}</td>
+                            <td>{{ commande.client_nom ?? 'Non renseigné' }}</td>
+                            <td>{{ commande.createur }}</td>
+                            <td>{{ commande.statut|replace({'EN_COURS': 'En cours', 'VALIDEE': 'Validée', 'LIVREE': 'Livrée', 'ANNULEE': 'Annulée'}) }}</td>
+                            <td>{{ commande.total_ariary|number_format(0, ',', ' ') }} Ar</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        {% if totalPages > 1 %}
+            <nav aria-label="Pagination">
+                {% for page in pages %}
+                    {% if page == currentPage %}
+                        <strong aria-current="page">{{ page }}</strong>
+                    {% else %}
+                        <a href="{{ base_url }}commandes?page={{ page }}">{{ page }}</a>
+                    {% endif %}
+                {% endfor %}
+            </nav>
+        {% endif %}
+    {% endif %}
+{% endblock %}

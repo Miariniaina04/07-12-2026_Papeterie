@@ -10,6 +10,7 @@
 
 use App\Controller\HelloController;
 use App\Controller\ArticleController;
+use App\Controller\CommandeController;
 use App\Controller\ClientController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
@@ -41,6 +42,10 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/articles/@id:[0-9]+', [ArticleController::class, 'update']);
         $router->get('/articles/@id:[0-9]+/delete', [ArticleController::class, 'confirmDelete']);
         $router->post('/articles/@id:[0-9]+/delete', [ArticleController::class, 'destroy']);
+
+        $router->get('/commandes', [CommandeController::class, 'index']);
+        $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'show']);
+        $router->post('/commandes/@id:[0-9]+/status', [CommandeController::class, 'changeStatus']);
 
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);

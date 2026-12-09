@@ -31,6 +31,7 @@
                         <th scope="col">Libellé</th>
                         <th scope="col">Catégorie</th>
                         <th scope="col">Prix (Ar)</th>
+                        <th scope="col">Stock</th>
                         <th scope="col">Type</th>
                     </tr>
                 </thead>
@@ -40,6 +41,7 @@
                             <td><a href="{{ base_url }}articles/{{ article.id_article }}">{{ article.libelle }}</a></td>
                             <td>{{ article.categorie }}</td>
                             <td>{{ article.prix_ariary|number_format(0, ',', ' ') }}</td>
+                            <td>{{ article.stock }}</td>
                             <td>{{ article.est_pack ? 'Pack' : 'Article' }}</td>
                         </tr>
                     {% endfor %}

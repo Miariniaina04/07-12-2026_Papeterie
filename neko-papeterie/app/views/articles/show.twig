@@ -10,6 +10,8 @@
         <dd>{{ article.categorie }}</dd>
         <dt>Prix</dt>
         <dd>{{ article.prix_ariary|number_format(0, ',', ' ') }} Ar</dd>
+        <dt>Stock disponible</dt>
+        <dd>{{ article.quantite_disponible }}{% if article.est_pack %} pack(s) (calculé à partir des composants){% else %} unité(s){% endif %}</dd>
         <dt>Type</dt>
         <dd>{{ article.est_pack ? 'Pack' : 'Article' }}</dd>
     </dl>

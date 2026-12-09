@@ -32,6 +32,15 @@
         </p>
 
         <p>
+            <label for="stock">Stock disponible</label><br>
+            <input id="stock" name="stock" type="number" min="0" step="1" value="{{ values.stock }}" {{ values.est_pack == '1' ? 'disabled' : '' }}>
+            <span id="stock-help" class="muted">
+                {{ values.est_pack == '1' ? 'Le stock des packs est calculé à partir de leurs composants.' : 'Un nombre entier positif ou nul.' }}
+            </span>
+            {% if errors.stock is defined %}<br><span role="alert">{{ errors.stock }}</span>{% endif %}
+        </p>
+
+        <p>
             <label for="id_categorie">Catégorie <span aria-hidden="true">*</span></label><br>
             <select id="id_categorie" name="id_categorie" required>
                 <option value="">Choisir une catégorie</option>
@@ -44,10 +53,19 @@
 
         <p>
             <label for="est_pack">Type</label><br>
-            <select id="est_pack" name="est_pack" required>
-                <option value="0" {{ values.est_pack == '0' ? 'selected' : '' }}>Article</option>
-                <option value="1" {{ values.est_pack == '1' ? 'selected' : '' }}>Pack</option>
-            </select>
+            {% if isEdit %}
+                <input type="hidden" name="est_pack" value="{{ values.est_pack }}">
+                <select id="est_pack" disabled>
+                    <option value="0" {{ values.est_pack == '0' ? 'selected' : '' }}>Article</option>
+                    <option value="1" {{ values.est_pack == '1' ? 'selected' : '' }}>Pack</option>
+                </select>
+                <span class="muted">Le type ne peut pas être modifié après la création.</span>
+            {% else %}
+                <select id="est_pack" name="est_pack" required>
+                    <option value="0" {{ values.est_pack == '0' ? 'selected' : '' }}>Article</option>
+                    <option value="1" {{ values.est_pack == '1' ? 'selected' : '' }}>Pack</option>
+                </select>
+            {% endif %}
             {% if errors.est_pack is defined %}<br><span role="alert">{{ errors.est_pack }}</span>{% endif %}
         </p>
 
@@ -55,4 +73,20 @@
         <a href="{{ articleId ? base_url ~ 'articles/' ~ articleId : base_url ~ 'articles' }}">Annuler</a>
     </form>
 </div>
+{% if not isEdit %}
+<script nonce="{{ csp_nonce }}">
+    const typeField = document.getElementById('est_pack');
+    const stockField = document.getElementById('stock');
+    const stockHelp = document.getElementById('stock-help');
+
+    typeField.addEventListener('change', () => {
+        const isPack = typeField.value === '1';
+        stockField.disabled = isPack;
+        stockField.required = !isPack;
+        stockHelp.textContent = isPack
+            ? 'Le stock des packs est calculé à partir de leurs composants.'
+            : 'Un nombre entier positif ou nul.';
+    });
+</script>
+{% endif %}
 {% endblock %}

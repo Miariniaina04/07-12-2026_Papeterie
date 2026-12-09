@@ -85,4 +85,27 @@ INSERT INTO liste_fourniture (id_niveau, id_article, quantite) VALUES
     (3, 5, 1),
     (3, 6, 1);
 
+INSERT INTO mouvement_stock (id_article, type_mouvement, quantite, date_mouvement, commentaire)
+SELECT
+    id_article,
+    'ENTREE',
+    CASE WHEN libelle = 'Cartable' THEN 20 ELSE 100 END,
+    '2026-09-01 08:00:00',
+    'Stock initial de démonstration'
+FROM article
+WHERE est_pack = 0;
+
+INSERT INTO mouvement_stock (id_article, type_mouvement, quantite, date_mouvement, id_vente, commentaire)
+SELECT
+    lv.id_article,
+    'SORTIE_VENTE',
+    -lv.quantite,
+    v.date_vente,
+    v.id_vente,
+    'Sortie du jeu de démonstration'
+FROM ligne_vente lv
+JOIN vente v ON v.id_vente = lv.id_vente
+JOIN article a ON a.id_article = lv.id_article
+WHERE a.est_pack = 0;
+
 COMMIT;
