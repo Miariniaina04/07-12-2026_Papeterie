@@ -2,11 +2,11 @@
 
 namespace App\Model;
 
-use PDO;
+use flight\database\SimplePdo;
 
 class Utilisateur
 {
-    public function __construct(private PDO $db) {}
+    public function __construct(private SimplePdo $db) {}
 
     public function findByEmailWithRole(string $email): ?array
     {

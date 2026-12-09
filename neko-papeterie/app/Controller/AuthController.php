@@ -10,8 +10,7 @@ use PDO;
 class AuthController
 {
     private Utilisateur $userModel;
-    /** @var Engine */
-    private $app;
+    private Engine $app;
     
     /** @var Session */
     private $session;
