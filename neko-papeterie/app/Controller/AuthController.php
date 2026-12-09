@@ -82,10 +82,10 @@ class AuthController
         }
 
         $this->session->regenerate(true);
-        $this->session->set('user_id', $userId);
-        $this->session->set('code_role', 'UTILISATEUR');
+        $this->session->set('user_id', $user['id_utilisateur']);
+        $this->session->set('code_role', $user['code_role']);
 
-        Flight::redirect('/login');
+        Flight::redirect('/');
     }
 
     public function logout(): void
