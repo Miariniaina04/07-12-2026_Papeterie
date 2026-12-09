@@ -72,11 +72,11 @@
 | Tables `Order` et `OrderLine` ajoutées au schéma | `terminer` | 08-12-2026 | 4041 |
 | Création d'une commande avec plusieurs lignes | `terminer` | 08-12-2026 | 4041 |
 | Prix unitaire copié dans la ligne (`unit_price`) | `terminer` | 08-12-2026 | 4041 |
-| Total de la commande recalculé à chaque modification des lignes | en cours | 08-12-2026 | 4041 |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | en cours | 08-12-2026 | 4041 |
-| Liste et détail d'une commande avec le client et les lignes | [ ] | … | … |
-| Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
-| Annulation d'une commande par le gestionnaire | [ ] | … | … |
+| Total de la commande recalculé à chaque modification des lignes | terminer | 08-12-2026 | 4041 |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | terminer | 08-12-2026 | 4041 |
+| Liste et détail d'une commande avec le client et les lignes | en cours | 09-12-2026 | … |
+| Un utilisateur ne modifie que ses propres commandes | bloquer | 09-12-2026 | … |
+| Annulation d'une commande par le gestionnaire | bloquer | 09-12-2026 | … |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
@@ -92,11 +92,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [ ] | … | … |
-| Recherche textuelle avec délai de déclenchement | [ ] | … | … |
-| Filtres (statut, date, catégorie) | [ ] | … | … |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
-| Message clair quand aucun résultat ne correspond | [ ] | … | … |
+| Tri par colonne sur l'ensemble des données (côté serveur) | en cours | 09-12-2026 | … |
+| Recherche textuelle avec délai de déclenchement | a faire | 09-12-2026 | … |
+| Filtres (statut, date, catégorie) | a faire | 09-12-2026 | … |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | a faire | 09-12-2026 | … |
+| Message clair quand aucun résultat ne correspond | a faire | 09-12-2026 | … |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
@@ -225,6 +225,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 |---|---|---|---|---|
 | etape 1 | gemini | table article - categorie - stock | aucun | aucun |
 | etape 2 | gemini | table commande - ligne_commande - status(`en cours`, `valider`, `livrer`, `annuler`) | structure recommander pour ajouter status | mettre status dans 1 autre table mais pas faire 1 colonne CHECK |
+|etape 2 | liste & detail | faire avec architecture MVC | aucun | aucun |
 
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
