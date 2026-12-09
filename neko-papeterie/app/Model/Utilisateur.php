@@ -3,6 +3,7 @@
 namespace App\Model;
 
 use flight\database\SimplePdo;
+use PDO;
 
 class Utilisateur
 {

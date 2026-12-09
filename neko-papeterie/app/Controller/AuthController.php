@@ -3,9 +3,9 @@
 namespace App\Controller;
 
 use App\Model\Utilisateur;
+use Flight;
 use flight\Engine;
 use flight\Session;
-use PDO;
 
 class AuthController
 {
@@ -52,9 +52,9 @@ class AuthController
 
         $userId = $this->userModel->create($nomComplet, $email, $password, $roleId, 1);
 
-        session_regenerate_id(true);
-        $_SESSION['user_id'] = $userId;
-        $_SESSION['code_role'] = 'UTILISATEUR';
+        $this->session->regenerate(true);
+        $this->session->set('user_id', $userId);
+        $this->session->set('code_role', 'UTILISATEUR');
 
         Flight::redirect('/');
     }
@@ -81,9 +81,9 @@ class AuthController
             return;
         }
 
-        session_regenerate_id(true);
-        $_SESSION['user_id'] = (int) $user['id_utilisateur'];
-        $_SESSION['code_role'] = $user['code_role'];
+        $this->session->regenerate(true);
+        $this->session->set('user_id', $userId);
+        $this->session->set('code_role', 'UTILISATEUR');
 
         Flight::redirect('/login');
     }
