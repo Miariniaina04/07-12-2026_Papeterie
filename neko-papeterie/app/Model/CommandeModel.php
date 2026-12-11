@@ -10,6 +10,14 @@ use PDO;
 final class CommandeModel
 {
     public const STATUSES = ['EN_COURS', 'VALIDEE', 'LIVREE', 'ANNULEE'];
+    public const SORT_COLUMNS = [
+        'numero' => 'c.id_commande',
+        'date' => 'c.date_commande',
+        'client' => 'cl.nom',
+        'createur' => 'u.nom_complet',
+        'statut' => 'c.statut',
+        'total' => 'c.total_ariary',
+    ];
 
     private const TRANSITIONS = [
         'EN_COURS' => ['VALIDEE', 'ANNULEE'],
@@ -25,9 +33,26 @@ final class CommandeModel
         $this->db = $db;
     }
 
-    public function countAll(): int
+    /**
+     * @param array{q: string, statut: string, date_debut: string, date_fin: string} $filters
+     */
+    public function countAll(array $filters = [
+        'q' => '',
+        'statut' => '',
+        'date_debut' => '',
+        'date_fin' => '',
+    ]): int
     {
-        return (int) $this->db->fetchField('SELECT COUNT(*) FROM commande');
+        [$where, $params] = $this->buildListWhere($filters);
+
+        return (int) $this->db->fetchField(
+            'SELECT COUNT(*)
+             FROM commande c
+             LEFT JOIN client cl ON cl.id_client = c.id_client
+             JOIN utilisateur u ON u.id_utilisateur = c.id_utilisateur
+             ' . $where,
+            $params
+        );
     }
 
     public function isActiveUser(int $userId): bool
@@ -39,10 +64,25 @@ final class CommandeModel
     }
 
     /**
+     * @param array{q: string, statut: string, date_debut: string, date_fin: string} $filters
      * @return array<int, array<string, mixed>>
      */
-    public function paginate(int $limit, int $offset): array
-    {
+    public function paginate(
+        int $limit,
+        int $offset,
+        array $filters = [
+            'q' => '',
+            'statut' => '',
+            'date_debut' => '',
+            'date_fin' => '',
+        ],
+        string $sort = 'date',
+        string $direction = 'DESC'
+    ): array {
+        [$where, $params] = $this->buildListWhere($filters);
+        $sortColumn = self::SORT_COLUMNS[$sort] ?? self::SORT_COLUMNS['date'];
+        $direction = strtoupper($direction) === 'ASC' ? 'ASC' : 'DESC';
+
         return $this->db->runQuery(
             'SELECT c.id_commande, c.date_commande, c.statut, c.total_ariary,
                     c.id_client, cl.nom AS client_nom,
@@ -50,10 +90,51 @@ final class CommandeModel
              FROM commande c
              LEFT JOIN client cl ON cl.id_client = c.id_client
              JOIN utilisateur u ON u.id_utilisateur = c.id_utilisateur
-             ORDER BY c.date_commande DESC, c.id_commande DESC
+             ' . $where . '
+             ORDER BY ' . $sortColumn . ' ' . $direction . ',
+                      c.id_commande DESC
              LIMIT ? OFFSET ?',
-            [$limit, $offset]
+            array_merge($params, [$limit, $offset])
         )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * @param array{q: string, statut: string, date_debut: string, date_fin: string} $filters
+     * @param array{q: string, statut: string, date_debut: string, date_fin: string} $filters
+     * @return array{0: string, 1: array<int, int|string>}
+     */
+    private function buildListWhere(array $filters): array
+    {
+        $conditions = [];
+        $params = [];
+        $query = trim($filters['q']);
+        if ($query !== '') {
+            $conditions[] = '(CAST(c.id_commande AS TEXT) LIKE ? OR cl.nom LIKE ? OR u.nom_complet LIKE ?)';
+            $pattern = '%' . $query . '%';
+            $params[] = $pattern;
+            $params[] = $pattern;
+            $params[] = $pattern;
+        }
+
+        if ($filters['statut'] !== '') {
+            $conditions[] = 'c.statut = ?';
+            $params[] = $filters['statut'];
+        }
+        if ($filters['date_debut'] !== '') {
+            $conditions[] = 'date(c.date_commande) >= date(?)';
+            $params[] = $filters['date_debut'];
+        }
+        if ($filters['date_fin'] !== '') {
+            $conditions[] = 'date(c.date_commande) <= date(?)';
+            $params[] = $filters['date_fin'];
+        }
+
+        return [$conditions === [] ? '' : 'WHERE ' . implode(' AND ', $conditions), $params];
+    }
+
+    public static function normalizeSort(string $sort): string
+    {
+        return isset(self::SORT_COLUMNS[$sort]) ? $sort : 'date';
     }
 
     /**

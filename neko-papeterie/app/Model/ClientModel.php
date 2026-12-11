@@ -10,6 +10,11 @@ use PDO;
 final class ClientModel
 {
     public const TYPES = ['PARENT', 'ECOLE', 'ETABLISSEMENT', 'AUTRE'];
+    public const SORT_COLUMNS = [
+        'nom' => 'c.nom',
+        'type' => 'c.type_client',
+        'contact' => 'c.contact',
+    ];
 
     private SimplePdo $db;
 
@@ -18,23 +23,64 @@ final class ClientModel
         $this->db = $db;
     }
 
-    public function countAll(): int
+    /**
+     * @param array{q: string} $filters
+     */
+    public function countAll(array $filters = ['q' => '']): int
     {
-        return (int) $this->db->fetchField('SELECT COUNT(*) FROM client');
+        [$where, $params] = $this->buildListWhere($filters);
+
+        return (int) $this->db->fetchField('SELECT COUNT(*) FROM client c ' . $where, $params);
     }
 
     /**
+     * @param array{q: string} $filters
      * @return array<int, array<string, mixed>>
      */
-    public function paginate(int $limit, int $offset): array
-    {
+    public function paginate(
+        int $limit,
+        int $offset,
+        array $filters = ['q' => ''],
+        string $sort = 'nom',
+        string $direction = 'ASC'
+    ): array {
+        [$where, $params] = $this->buildListWhere($filters);
+        $sortColumn = self::SORT_COLUMNS[$sort] ?? self::SORT_COLUMNS['nom'];
+        $direction = strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC';
+
         return $this->db->runQuery(
-            'SELECT id_client, nom, type_client, contact
-             FROM client
-             ORDER BY nom COLLATE NOCASE ASC, id_client ASC
+            'SELECT c.id_client, c.nom, c.type_client, c.contact
+             FROM client c
+             ' . $where . '
+             ORDER BY ' . $sortColumn . ' COLLATE NOCASE ' . $direction . ',
+                      c.id_client ASC
              LIMIT ? OFFSET ?',
-            [$limit, $offset]
+            array_merge($params, [$limit, $offset])
         )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * @param array{q: string} $filters
+     * @return array{0: string, 1: array<int, string>}
+     */
+    private function buildListWhere(array $filters): array
+    {
+        $query = trim($filters['q']);
+        if ($query === '') {
+            return ['', []];
+        }
+
+        $pattern = '%' . $query . '%';
+
+        return [
+            'WHERE c.nom LIKE ? OR c.type_client LIKE ? OR c.contact LIKE ?',
+            [$pattern, $pattern, $pattern],
+        ];
+    }
+
+    public static function normalizeSort(string $sort): string
+    {
+        return isset(self::SORT_COLUMNS[$sort]) ? $sort : 'nom';
     }
 
     /**

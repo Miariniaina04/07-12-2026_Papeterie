@@ -24,10 +24,36 @@ final class CommandeController
     public function index(): void
     {
         $perPage = 10;
-        $totalCommandes = $this->commandeModel->countAll();
+        $query = $this->app->request()->query;
+        $search = $this->queryString($query['q'] ?? '');
+        $status = $this->queryString($query['statut'] ?? '');
+        if (!in_array($status, CommandeModel::STATUSES, true)) {
+            $status = '';
+        }
+        $dateStart = $this->validDate($query['date_debut'] ?? '');
+        $dateEnd = $this->validDate($query['date_fin'] ?? '');
+        $filterError = '';
+        if ($dateStart !== '' && $dateEnd !== '' && $dateStart > $dateEnd) {
+            $dateStart = '';
+            $dateEnd = '';
+            $filterError = 'La date de début doit précéder ou être égale à la date de fin.';
+        }
+        $sort = CommandeModel::normalizeSort($this->queryString($query['sort'] ?? 'date'));
+        $direction = strtoupper($this->queryString($query['direction'] ?? 'DESC')) === 'ASC'
+            ? 'ASC'
+            : 'DESC';
+        $filters = [
+            'q' => $search,
+            'statut' => $status,
+            'date_debut' => $dateStart,
+            'date_fin' => $dateEnd,
+        ];
+        $criteria = $filters + ['sort' => $sort, 'direction' => $direction];
+        $paginationQuery = http_build_query($criteria, '', '&', PHP_QUERY_RFC3986);
+        $totalCommandes = $this->commandeModel->countAll($filters);
         $totalPages = max(1, (int) ceil($totalCommandes / $perPage));
 
-        $requestedPage = $this->app->request()->query['page'] ?? null;
+        $requestedPage = $query['page'] ?? null;
         $validatedPage = is_scalar($requestedPage)
             ? filter_var((string) $requestedPage, FILTER_VALIDATE_INT, [
                 'options' => ['min_range' => 1],
@@ -35,7 +61,7 @@ final class CommandeController
             : false;
         $page = min($validatedPage === false ? 1 : $validatedPage, $totalPages);
         $offset = ($page - 1) * $perPage;
-        $commandes = $this->commandeModel->paginate($perPage, $offset);
+        $commandes = $this->commandeModel->paginate($perPage, $offset, $filters, $sort, $direction);
 
         $this->app->render('commandes/index', [
             'commandes' => $commandes,
@@ -45,7 +71,31 @@ final class CommandeController
             'pages' => range(max(1, $page - 2), min($totalPages, $page + 2)),
             'firstItem' => $totalCommandes === 0 ? 0 : $offset + 1,
             'lastItem' => min($offset + count($commandes), $totalCommandes),
+            'filters' => $filters,
+            'sort' => $sort,
+            'direction' => $direction,
+            'filterError' => $filterError,
+            'paginationQuery' => $paginationQuery === '' ? '' : $paginationQuery . '&',
         ]);
+    }
+
+    /**
+     * @param mixed $value
+     */
+    private function queryString($value): string
+    {
+        return is_scalar($value) ? substr(trim((string) $value), 0, 100) : '';
+    }
+
+    /**
+     * @param mixed $value
+     */
+    private function validDate($value): string
+    {
+        $date = $this->queryString($value);
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+
+        return $parsed !== false && $parsed->format('Y-m-d') === $date ? $date : '';
     }
 
     /**

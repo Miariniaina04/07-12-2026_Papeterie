@@ -8,18 +8,68 @@
     table.clients { width: 100%; border-collapse: collapse; }
     .clients th, .clients td { padding: .7rem; border-bottom: 1px solid var(--border); text-align: left; }
     .clients th { color: var(--muted); font-size: .85rem; }
+    .list-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin: 1rem 0; }
+    .list-filters label { display: grid; gap: .25rem; }
     .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
     .pagination a, .pagination span { padding: .35rem .65rem; border: 1px solid var(--border); border-radius: 5px; }
     .pagination [aria-current="page"] { color: var(--text); background: var(--accent); border-color: var(--accent); }
 </style>
+<script nonce="{{ csp_nonce }}">
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.querySelector('[data-list-filter]');
+        if (!form) return;
+        const search = form.querySelector('[data-debounce]');
+        let timer;
+        if (search) {
+            search.addEventListener('input', function () {
+                window.clearTimeout(timer);
+                timer = window.setTimeout(function () { form.requestSubmit(); }, 350);
+            });
+        }
+        form.querySelectorAll('select').forEach(function (control) {
+            control.addEventListener('change', function () {
+                window.clearTimeout(timer);
+                form.requestSubmit();
+            });
+        });
+    });
+</script>
 {% endblock %}
 
 {% block body %}
 <div class="card">
     <h1>Clients</h1>
     <p><a href="{{ base_url }}clients/new">Ajouter un client</a></p>
+    <form class="list-filters" method="get" action="{{ base_url }}clients" data-list-filter>
+        <label>
+            Recherche
+            <input type="search" name="q" value="{{ filters.q }}" placeholder="Nom, type ou contact" data-debounce>
+        </label>
+        <label>
+            Trier par
+            <select name="sort">
+                <option value="nom" {{ sort == 'nom' ? 'selected' : '' }}>Nom</option>
+                <option value="type" {{ sort == 'type' ? 'selected' : '' }}>Type</option>
+                <option value="contact" {{ sort == 'contact' ? 'selected' : '' }}>Contact</option>
+            </select>
+        </label>
+        <label>
+            Ordre
+            <select name="direction">
+                <option value="ASC" {{ direction == 'ASC' ? 'selected' : '' }}>Croissant</option>
+                <option value="DESC" {{ direction == 'DESC' ? 'selected' : '' }}>Décroissant</option>
+            </select>
+        </label>
+        <noscript><button type="submit">Appliquer</button></noscript>
+        <a href="{{ base_url }}clients">Effacer les critères</a>
+    </form>
+
     {% if totalClients == 0 %}
-        <p>Aucun client enregistré.</p>
+        {% if filters.q != '' %}
+            <p role="status">Aucun client ne correspond à cette recherche.</p>
+        {% else %}
+            <p>Aucun client enregistré.</p>
+        {% endif %}
     {% else %}
         <p class="muted">
             Affichage de {{ firstItem }} à {{ lastItem }} sur {{ totalClients }} client{{ totalClients == 1 ? '' : 's' }}.
@@ -48,29 +98,25 @@
         {% if totalPages > 1 %}
             <nav class="pagination" aria-label="Pagination des clients">
                 {% if currentPage > 1 %}
-                    <a rel="prev" href="{{ base_url }}clients?page={{ currentPage - 1 }}">Précédent</a>
+                    <a rel="prev" href="{{ base_url }}clients?{{ paginationQuery }}page={{ currentPage - 1 }}">Précédent</a>
                 {% endif %}
-
                 {% if pages[0] > 1 %}
-                    <a href="{{ base_url }}clients?page=1">1</a>
+                    <a href="{{ base_url }}clients?{{ paginationQuery }}page=1">1</a>
                     {% if pages[0] > 2 %}<span aria-hidden="true">…</span>{% endif %}
                 {% endif %}
-
                 {% for page in pages %}
                     {% if page == currentPage %}
                         <span aria-current="page">{{ page }}</span>
                     {% else %}
-                        <a href="{{ base_url }}clients?page={{ page }}">{{ page }}</a>
+                        <a href="{{ base_url }}clients?{{ paginationQuery }}page={{ page }}">{{ page }}</a>
                     {% endif %}
                 {% endfor %}
-
                 {% if pages|last < totalPages %}
                     {% if pages|last < totalPages - 1 %}<span aria-hidden="true">…</span>{% endif %}
-                    <a href="{{ base_url }}clients?page={{ totalPages }}">{{ totalPages }}</a>
+                    <a href="{{ base_url }}clients?{{ paginationQuery }}page={{ totalPages }}">{{ totalPages }}</a>
                 {% endif %}
-
                 {% if currentPage < totalPages %}
-                    <a rel="next" href="{{ base_url }}clients?page={{ currentPage + 1 }}">Suivant</a>
+                    <a rel="next" href="{{ base_url }}clients?{{ paginationQuery }}page={{ currentPage + 1 }}">Suivant</a>
                 {% endif %}
             </nav>
         {% endif %}

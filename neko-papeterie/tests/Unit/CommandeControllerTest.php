@@ -111,6 +111,48 @@ class CommandeControllerTest extends TestCase
         (new CommandeController($app, new CommandeModel($db), $this->session))->index();
     }
 
+    public function testIndexFiltersBySearchStatusAndDateRange(): void
+    {
+        $db = $this->createDb();
+        $this->insertCommande($db, 1, 1);
+        $this->insertCommande($db, 2, 2);
+        $this->insertCommande($db, 3, 1);
+        $db->runQuery('UPDATE commande SET date_commande = ? WHERE id_commande = ?', ['2026-12-01', 1]);
+        $db->runQuery('UPDATE commande SET date_commande = ? WHERE id_commande = ?', ['2026-12-02', 2]);
+        $db->runQuery('UPDATE commande SET date_commande = ? WHERE id_commande = ?', ['2026-12-03', 3]);
+
+        $request = new Request();
+        $request->query = new Collection([
+            'q' => 'École',
+            'statut' => 'EN_COURS',
+            'date_debut' => '2026-12-02',
+            'date_fin' => '2026-12-03',
+            'sort' => 'numero',
+            'direction' => 'ASC',
+        ]);
+        $app = $this->createApp($request);
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'commandes/index',
+                $this->callback(static function (array $data): bool {
+                    return $data['totalCommandes'] === 1
+                        && (int) $data['commandes'][0]['id_commande'] === 3
+                        && $data['filters'] === [
+                            'q' => 'École',
+                            'statut' => 'EN_COURS',
+                            'date_debut' => '2026-12-02',
+                            'date_fin' => '2026-12-03',
+                        ]
+                        && $data['sort'] === 'numero'
+                        && $data['direction'] === 'ASC'
+                        && strpos($data['paginationQuery'], 'date_fin=2026-12-03') !== false;
+                })
+            );
+
+        (new CommandeController($app, new CommandeModel($db), $this->session))->index();
+    }
+
     public function testShowRendersClientLinesAndStoredTotal(): void
     {
         $db = $this->createDb();

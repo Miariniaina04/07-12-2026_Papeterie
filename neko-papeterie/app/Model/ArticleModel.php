@@ -10,6 +10,14 @@ use Throwable;
 
 final class ArticleModel
 {
+    public const SORT_COLUMNS = [
+        'libelle' => 'a.libelle',
+        'categorie' => 'c.libelle',
+        'prix' => 'a.prix_ariary',
+        'stock' => 's.quantite_disponible',
+        'type' => 'a.est_pack',
+    ];
+
     private SimplePdo $db;
 
     public function __construct(SimplePdo $db)
@@ -17,26 +25,78 @@ final class ArticleModel
         $this->db = $db;
     }
 
-    public function countAll(): int
+    /**
+     * @param array{q: string, categorie: string} $filters
+     */
+    public function countAll(array $filters = ['q' => '', 'categorie' => '']): int
     {
-        return (int) $this->db->fetchField('SELECT COUNT(*) FROM article');
+        [$where, $params] = $this->buildListWhere($filters);
+
+        return (int) $this->db->fetchField(
+            'SELECT COUNT(*)
+             FROM article a
+             JOIN categorie c ON c.id_categorie = a.id_categorie
+             ' . $where,
+            $params
+        );
     }
 
     /**
+     * @param array{q: string, categorie: string} $filters
      * @return array<int, array<string, mixed>>
      */
-    public function paginate(int $limit, int $offset): array
-    {
+    public function paginate(
+        int $limit,
+        int $offset,
+        array $filters = ['q' => '', 'categorie' => ''],
+        string $sort = 'libelle',
+        string $direction = 'ASC'
+    ): array {
+        [$where, $params] = $this->buildListWhere($filters);
+        $sortColumn = self::SORT_COLUMNS[$sort] ?? self::SORT_COLUMNS['libelle'];
+        $direction = strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC';
+
         return $this->db->runQuery(
             'SELECT a.id_article, a.libelle, a.prix_ariary, a.est_pack,
                     c.libelle AS categorie, s.quantite_disponible AS stock
              FROM article a
              JOIN categorie c ON c.id_categorie = a.id_categorie
              JOIN v_stock_actuel s ON s.id_article = a.id_article
-             ORDER BY a.libelle COLLATE NOCASE ASC, a.id_article ASC
+             ' . $where . '
+             ORDER BY ' . $sortColumn . ' COLLATE NOCASE ' . $direction . ',
+                      a.id_article ASC
              LIMIT ? OFFSET ?',
-            [$limit, $offset]
+            array_merge($params, [$limit, $offset])
         )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * @param array{q: string, categorie: string} $filters
+     * @return array{0: string, 1: array<int, int|string>}
+     */
+    private function buildListWhere(array $filters): array
+    {
+        $conditions = [];
+        $params = [];
+        $query = trim($filters['q']);
+        if ($query !== '') {
+            $conditions[] = '(a.libelle LIKE ? OR c.libelle LIKE ?)';
+            $pattern = '%' . $query . '%';
+            $params[] = $pattern;
+            $params[] = $pattern;
+        }
+
+        if ($filters['categorie'] !== '') {
+            $conditions[] = 'a.id_categorie = ?';
+            $params[] = (int) $filters['categorie'];
+        }
+
+        return [$conditions === [] ? '' : 'WHERE ' . implode(' AND ', $conditions), $params];
+    }
+
+    public static function normalizeSort(string $sort): string
+    {
+        return isset(self::SORT_COLUMNS[$sort]) ? $sort : 'libelle';
     }
 
     /**

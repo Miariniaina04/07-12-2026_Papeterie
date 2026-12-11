@@ -2,27 +2,97 @@
 
 {% block title %}Commandes{% endblock %}
 
+{% block head %}
+<script nonce="{{ csp_nonce }}">
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.querySelector('[data-list-filter]');
+        if (!form) return;
+        const search = form.querySelector('[data-debounce]');
+        let timer;
+        if (search) {
+            search.addEventListener('input', function () {
+                window.clearTimeout(timer);
+                timer = window.setTimeout(function () { form.requestSubmit(); }, 350);
+            });
+        }
+        form.querySelectorAll('select, input[type="date"]').forEach(function (control) {
+            control.addEventListener('change', function () {
+                window.clearTimeout(timer);
+                form.requestSubmit();
+            });
+        });
+    });
+</script>
+{% endblock %}
+
 {% block body %}
     <h1>Commandes</h1>
-    <p class="muted">{{ totalCommandes }} commande(s)</p>
+    <section class="card">
+        <form method="get" action="{{ base_url }}commandes" data-list-filter>
+            <label>
+                Recherche
+                <input type="search" name="q" value="{{ filters.q }}" placeholder="N° de commande, client ou créateur" data-debounce>
+            </label>
+            <label>
+                Statut
+                <select name="statut">
+                    <option value="">Tous</option>
+                    <option value="EN_COURS" {{ filters.statut == 'EN_COURS' ? 'selected' : '' }}>En cours</option>
+                    <option value="VALIDEE" {{ filters.statut == 'VALIDEE' ? 'selected' : '' }}>Validée</option>
+                    <option value="LIVREE" {{ filters.statut == 'LIVREE' ? 'selected' : '' }}>Livrée</option>
+                    <option value="ANNULEE" {{ filters.statut == 'ANNULEE' ? 'selected' : '' }}>Annulée</option>
+                </select>
+            </label>
+            <label>
+                Du
+                <input type="date" name="date_debut" value="{{ filters.date_debut }}">
+            </label>
+            <label>
+                Au
+                <input type="date" name="date_fin" value="{{ filters.date_fin }}">
+            </label>
+            <label>
+                Trier par
+                <select name="sort">
+                    <option value="date" {{ sort == 'date' ? 'selected' : '' }}>Date</option>
+                    <option value="numero" {{ sort == 'numero' ? 'selected' : '' }}>Numéro</option>
+                    <option value="client" {{ sort == 'client' ? 'selected' : '' }}>Client</option>
+                    <option value="createur" {{ sort == 'createur' ? 'selected' : '' }}>Créateur</option>
+                    <option value="statut" {{ sort == 'statut' ? 'selected' : '' }}>Statut</option>
+                    <option value="total" {{ sort == 'total' ? 'selected' : '' }}>Total</option>
+                </select>
+            </label>
+            <label>
+                Ordre
+                <select name="direction">
+                    <option value="DESC" {{ direction == 'DESC' ? 'selected' : '' }}>Décroissant</option>
+                    <option value="ASC" {{ direction == 'ASC' ? 'selected' : '' }}>Croissant</option>
+                </select>
+            </label>
+            <noscript><button type="submit">Appliquer</button></noscript>
+            <a href="{{ base_url }}commandes">Effacer les critères</a>
+        </form>
+        {% if filterError != '' %}<p role="alert">{{ filterError }}</p>{% endif %}
+        <p class="muted">{{ totalCommandes }} commande(s)</p>
 
-    {% if commandes is empty %}
-        <section class="card">
-            <p>Aucune commande pour le moment.</p>
-        </section>
-    {% else %}
-        <section class="card">
+        {% if commandes is empty %}
+            {% if filters.q != '' or filters.statut != '' or filters.date_debut != '' or filters.date_fin != '' %}
+                <p role="status">Aucune commande ne correspond à ces critères.</p>
+            {% else %}
+                <p>Aucune commande pour le moment.</p>
+            {% endif %}
+        {% else %}
             <p class="muted">Affichage de {{ firstItem }} à {{ lastItem }} sur {{ totalCommandes }}</p>
             <div class="table-wrap">
                 <table>
                     <thead>
                     <tr>
-                        <th>Commande</th>
-                        <th>Date</th>
-                        <th>Client</th>
-                        <th>Créée par</th>
-                        <th>Statut</th>
-                        <th>Total</th>
+                        <th scope="col">Commande</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Client</th>
+                        <th scope="col">Créée par</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col">Total</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -39,18 +109,24 @@
                     </tbody>
                 </table>
             </div>
-        </section>
-
-        {% if totalPages > 1 %}
-            <nav aria-label="Pagination">
-                {% for page in pages %}
-                    {% if page == currentPage %}
-                        <strong aria-current="page">{{ page }}</strong>
-                    {% else %}
-                        <a href="{{ base_url }}commandes?page={{ page }}">{{ page }}</a>
-                    {% endif %}
-                {% endfor %}
-            </nav>
         {% endif %}
+    </section>
+
+    {% if totalPages > 1 %}
+        <nav class="pagination" aria-label="Pagination des commandes">
+            {% if currentPage > 1 %}
+                <a rel="prev" href="{{ base_url }}commandes?{{ paginationQuery }}page={{ currentPage - 1 }}">Précédent</a>
+            {% endif %}
+            {% for page in pages %}
+                {% if page == currentPage %}
+                    <strong aria-current="page">{{ page }}</strong>
+                {% else %}
+                    <a href="{{ base_url }}commandes?{{ paginationQuery }}page={{ page }}">{{ page }}</a>
+                {% endif %}
+            {% endfor %}
+            {% if currentPage < totalPages %}
+                <a rel="next" href="{{ base_url }}commandes?{{ paginationQuery }}page={{ currentPage + 1 }}">Suivant</a>
+            {% endif %}
+        </nav>
     {% endif %}
 {% endblock %}

@@ -28,10 +28,27 @@ final class ArticleController
     public function index(): void
     {
         $perPage = 10;
-        $totalArticles = $this->articleModel->countAll();
+        $query = $this->app->request()->query;
+        $search = $this->queryString($query['q'] ?? '');
+        $category = $this->queryString($query['categorie'] ?? '');
+        if ($category !== '' && (
+            filter_var($category, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false
+            || !$this->articleModel->categoryExists((int) $category)
+        )) {
+            $category = '';
+        }
+        $sort = ArticleModel::normalizeSort($this->queryString($query['sort'] ?? 'libelle'));
+        $direction = strtoupper($this->queryString($query['direction'] ?? 'ASC')) === 'DESC'
+            ? 'DESC'
+            : 'ASC';
+        $filters = ['q' => $search, 'categorie' => $category];
+        $criteria = ['q' => $search, 'categorie' => $category, 'sort' => $sort, 'direction' => $direction];
+        $paginationQuery = http_build_query($criteria, '', '&', PHP_QUERY_RFC3986);
+
+        $totalArticles = $this->articleModel->countAll($filters);
         $totalPages = max(1, (int) ceil($totalArticles / $perPage));
 
-        $requestedPage = $this->app->request()->query['page'];
+        $requestedPage = $query['page'] ?? null;
         $validatedPage = is_scalar($requestedPage)
             ? filter_var((string) $requestedPage, FILTER_VALIDATE_INT, [
                 'options' => ['min_range' => 1],
@@ -40,20 +57,33 @@ final class ArticleController
         $page = min($validatedPage === false ? 1 : $validatedPage, $totalPages);
         $offset = ($page - 1) * $perPage;
 
-        $articles = $this->articleModel->paginate($perPage, $offset);
+        $articles = $this->articleModel->paginate($perPage, $offset, $filters, $sort, $direction);
 
         $firstPageLink = max(1, $page - 2);
         $lastPageLink = min($totalPages, $page + 2);
 
         $this->app->render('articles/index', [
             'articles' => $articles,
+            'categories' => $this->articleModel->findAllCategories(),
             'totalArticles' => $totalArticles,
             'currentPage' => $page,
             'totalPages' => $totalPages,
             'pages' => range($firstPageLink, $lastPageLink),
             'firstItem' => $totalArticles === 0 ? 0 : $offset + 1,
             'lastItem' => min($offset + count($articles), $totalArticles),
+            'filters' => $filters,
+            'sort' => $sort,
+            'direction' => $direction,
+            'paginationQuery' => $paginationQuery === '' ? '' : $paginationQuery . '&',
         ]);
+    }
+
+    /**
+     * @param mixed $value
+     */
+    private function queryString($value): string
+    {
+        return is_scalar($value) ? substr(trim((string) $value), 0, 100) : '';
     }
 
     /**
