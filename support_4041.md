@@ -134,7 +134,7 @@ git diff --cached --stat
 
 ---
 # 11-12-2026
-## merge main -> feature/articles/main
+## Flightphp 2 : merge main -> feature/articles/main
 ```bash
 git fetch origin/main
 git merge origin/main
@@ -149,3 +149,18 @@ git push origin feature/articles/stock
 1. La vue envoie les critères par formulaire `GET` ; la recherche se déclenche après 350 ms et les critères restent visibles dans l’adresse.
 2. Le contrôleur valide et normalise les valeurs, puis transmet les filtres et le tri demandé au modèle MVC.
 3. Le modèle construit les conditions SQL avec paramètres liés et trie via une liste blanche, avant d’appliquer la pagination ; les liens conservent les critères.
+
+## Etape 4
+
+Pour compléter l’étape 4 sans réécrire ce qui fonctionne déjà, voici les fichiers que je prévois de toucher :
+
+| Fichiers | Modifications prévues |
+|---|---|
+| `AuthController.php` | Validation par champ, conservation du nom et de l’adresse e-mail en cas d’erreur, règles serveur cohérentes avec celles des formulaires. |
+| `login.twig` et `register.twig` | Affichage des erreurs près des champs, contraintes HTML alignées sur la validation serveur et restitution des valeurs non sensibles. |
+| `layout.twig` | Désactivation du bouton après la première soumission d’un formulaire POST, afin de limiter les doubles clics dans l’application. |
+| `AuthControllerTest.php` | Nouveau fichier de tests pour l’inscription, la connexion et les erreurs de validation. |
+| `ArticleControllerTest.php`, `ClientControllerTest.php` et `CommandeControllerTest.php` | Vérifier les validations existantes et la protection contre les doubles soumissions sur les formulaires concernés. |
+| `Flightphp-Avancement-20261208.md` | Mettre à jour la checklist et compléter le tableau des règles de validation après vérification par les tests. |
+
+Les formulaires Articles et Clients ont déjà des erreurs par champ, conservent leurs saisies et valident côté serveur. Je les préserverai ; la protection partagée dans `layout.twig` couvrira aussi les formulaires de suppression et de changement de statut.

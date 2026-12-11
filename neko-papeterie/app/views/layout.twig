@@ -59,6 +59,34 @@
             font-size: 0.9em;
         }
     </style>
+    <script nonce="{{ csp_nonce }}">
+        document.addEventListener('submit', function (event) {
+            const form = event.target;
+            if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'post') {
+                return;
+            }
+            if (form.dataset.submitting === 'true') {
+                event.preventDefault();
+                return;
+            }
+
+            form.dataset.submitting = 'true';
+            form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (button) {
+                button.disabled = true;
+                button.setAttribute('aria-disabled', 'true');
+            });
+        });
+
+        window.addEventListener('pageshow', function () {
+            document.querySelectorAll('form[data-submitting="true"]').forEach(function (form) {
+                delete form.dataset.submitting;
+                form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (button) {
+                    button.disabled = false;
+                    button.removeAttribute('aria-disabled');
+                });
+            });
+        });
+    </script>
     {% block head %}{% endblock %}
 </head>
 <body>

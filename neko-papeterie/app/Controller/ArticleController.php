@@ -394,8 +394,11 @@ final class ArticleController
 
     private function stringLength(string $value): ?int
     {
-        $length = preg_match_all('/./us', $value);
+        $codePoints = preg_match_all('/./us', $value);
+        $surrogatePairs = preg_match_all('/[\x{10000}-\x{10FFFF}]/u', $value);
 
-        return $length === false ? null : $length;
+        return $codePoints === false || $surrogatePairs === false
+            ? null
+            : $codePoints + $surrogatePairs;
     }
 }

@@ -5,20 +5,22 @@
 {% block body %}
     <h1>Inscription</h1>
 
-    {% if error %}
-        <p style="color: #b91c1c;">{{ error }}</p>
-    {% endif %}
-
     <form method="POST" action="{{ base_url }}register">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <div>
             <label for="nom_complet">Nom complet</label><br>
             <input
                 type="text"
                 id="nom_complet"
                 name="nom_complet"
-                value="{{ old_nom_complet|default('') }}"
+                value="{{ values.nom_complet }}"
+                maxlength="150"
+                autocomplete="name"
+                aria-invalid="{{ errors.nom_complet is defined ? 'true' : 'false' }}"
+                aria-describedby="{{ errors.nom_complet is defined ? 'nom-complet-error' : '' }}"
                 required
             >
+            {% if errors.nom_complet is defined %}<br><span id="nom-complet-error" role="alert">{{ errors.nom_complet }}</span>{% endif %}
         </div>
         <br>
         <div>
@@ -27,14 +29,30 @@
                 type="email"
                 id="email"
                 name="email"
-                value="{{ old_email|default('') }}"
+                value="{{ values.email }}"
+                maxlength="254"
+                autocomplete="email"
+                aria-invalid="{{ errors.email is defined ? 'true' : 'false' }}"
+                aria-describedby="{{ errors.email is defined ? 'email-error' : '' }}"
                 required
             >
+            {% if errors.email is defined %}<br><span id="email-error" role="alert">{{ errors.email }}</span>{% endif %}
         </div>
         <br>
         <div>
-            <label for="password">Mot de passe (8 caractères minimum)</label><br>
-            <input type="password" id="password" name="password" minlength="8" required>
+            <label for="password">Mot de passe (8 caractères minimum, 72 octets maximum)</label><br>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                minlength="8"
+                maxlength="72"
+                autocomplete="new-password"
+                aria-invalid="{{ errors.password is defined ? 'true' : 'false' }}"
+                aria-describedby="{{ errors.password is defined ? 'password-error' : '' }}"
+                required
+            >
+            {% if errors.password is defined %}<br><span id="password-error" role="alert">{{ errors.password }}</span>{% endif %}
         </div>
         <br>
         <button type="submit">S'inscrire</button>

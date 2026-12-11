@@ -33,7 +33,7 @@
 
         <p>
             <label for="stock">Stock disponible</label><br>
-            <input id="stock" name="stock" type="number" min="0" step="1" value="{{ values.stock }}" {{ values.est_pack == '1' ? 'disabled' : '' }}>
+            <input id="stock" name="stock" type="number" min="0" step="1" value="{{ values.stock }}" {{ values.est_pack == '1' ? 'disabled' : 'required' }}>
             <span id="stock-help" class="muted">
                 {{ values.est_pack == '1' ? 'Le stock des packs est calculé à partir de leurs composants.' : 'Un nombre entier positif ou nul.' }}
             </span>

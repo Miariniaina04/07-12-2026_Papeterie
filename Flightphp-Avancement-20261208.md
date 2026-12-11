@@ -117,11 +117,18 @@
 - [ ] Saisie conservée après une erreur
 - [ ] Protection contre le double envoi (bouton désactivé ou jeton)
 - [ ] Validation côté serveur au moins aussi stricte que côté client
-- [ ] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
+- [x] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
 
 | Formulaire | Règles de validation | Message d'erreur affiché |
 |---|---|---|
-| … | … | … |
+| Inscription | Nom obligatoire, maximum 150 unités UTF-16 ; adresse e-mail valide, maximum 254 unités UTF-16 et unique sans distinction de casse ; mot de passe d'au moins 8 unités UTF-16 et maximum 72 octets ; jeton CSRF valide | Erreurs par champ ; nom et e-mail conservés après erreur, mot de passe non réaffiché. |
+| Connexion | Adresse e-mail obligatoire et valide, maximum 254 unités UTF-16 ; mot de passe obligatoire ; identifiants correspondant à un compte actif ; jeton CSRF valide | Erreur près de l'e-mail ou du mot de passe ; e-mail conservé après erreur. Les identifiants incorrects et comptes désactivés ont un message générique. |
+| Création / modification d'un client | Nom obligatoire, maximum 150 unités UTF-16 ; type parmi `PARENT`, `ECOLE`, `ETABLISSEMENT`, `AUTRE` ; contact facultatif, maximum 120 unités UTF-16 ; jeton CSRF valide | Erreurs par champ et récapitulatif ; les valeurs saisies sont réaffichées. |
+| Création / modification d'un article | Libellé obligatoire, maximum 120 unités UTF-16 et unique ; prix entier positif ou nul ; stock entier positif ou nul pour un article ; catégorie existante ; type article/pack valide et immuable après création ; jeton CSRF valide | Erreurs par champ et récapitulatif ; les valeurs saisies sont réaffichées. |
+| Changement de statut d'une commande | Jeton CSRF valide ; utilisateur actif ; transition autorisée selon le statut courant | Réponse globale 403 ou 409 si la requête est invalide ou la transition interdite. |
+| Confirmation de suppression d'un client ou d'un article | Confirmation explicite sur une page dédiée ; jeton CSRF valide à l'envoi ; suppression refusée si des références empêchent l'opération | Message de blocage sur la page de confirmation si des références existent ; erreur HTTP si le jeton est invalide. |
+
+**Protection contre le double envoi :** script partagé dans `layout.twig`, avec nonce CSP ; après validation HTML, une première soumission désactive tous les boutons d'envoi du formulaire. Ils sont réactivés si la page revient depuis le cache navigateur.
 
 ---
 
@@ -229,7 +236,8 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
 | etape 1 | gemini | table article - categorie - stock | aucun | aucun |
-
+| etape 2 | copilot | liste article detail article | aucun | aucun |
+| etape 3 | copilot | Filtres des page | aucun | aucun |
 
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**

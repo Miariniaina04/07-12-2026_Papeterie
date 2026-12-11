@@ -5,25 +5,36 @@
 {% block body %}
     <h1>Connexion</h1>
 
-    {% if error %}
-        <p style="color: #b91c1c;">{{ error }}</p>
-    {% endif %}
-
     <form method="POST" action="{{ base_url }}login">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <div>
             <label for="email">Adresse e-mail</label><br>
             <input
                 type="email"
                 id="email"
                 name="email"
-                value="{{ old_email|default('') }}"
+                value="{{ email }}"
+                maxlength="254"
+                autocomplete="username"
+                aria-invalid="{{ errors.email is defined ? 'true' : 'false' }}"
+                aria-describedby="{{ errors.email is defined ? 'email-error' : '' }}"
                 required
             >
+            {% if errors.email is defined %}<br><span id="email-error" role="alert">{{ errors.email }}</span>{% endif %}
         </div>
         <br>
         <div>
             <label for="password">Mot de passe</label><br>
-            <input type="password" id="password" name="password" required>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                autocomplete="current-password"
+                aria-invalid="{{ errors.password is defined ? 'true' : 'false' }}"
+                aria-describedby="{{ errors.password is defined ? 'password-error' : '' }}"
+                required
+            >
+            {% if errors.password is defined %}<br><span id="password-error" role="alert">{{ errors.password }}</span>{% endif %}
         </div>
         <br>
         <button type="submit">Se connecter</button>
