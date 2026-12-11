@@ -27,6 +27,11 @@
 - [x] Les clients : liste, détail, création, modification et suppression avec confirmation
 - [x] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
 - [ ] Le `README` permet de lancer le projet (a faire)
+- [ ] Inscription, connexion et déconnexion fonctionnent (mot de passe haché) (a faire)
+- [ ] Les rôles et la protection des routes fonctionnent (a faire)
+- [x] Les clients : liste, détail, création, modification et suppression avec confirmation
+- [x] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
+- [ ] Le `README` permet de lancer le projet (a faire)
 
 **Points du niveau 1 encore fragiles à corriger avant de continuer :** …
 
@@ -92,11 +97,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [ ] | … | … |
-| Recherche textuelle avec délai de déclenchement | [ ] | … | … |
-| Filtres (statut, date, catégorie) | [ ] | … | … |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
-| Message clair quand aucun résultat ne correspond | [ ] | … | … |
+| Tri par colonne sur l'ensemble des données (côté serveur) | en cours | 09-12-2026 | … |
+| Recherche textuelle avec délai de déclenchement | a faire | 09-12-2026 | … |
+| Filtres (statut, date, catégorie) | a faire | 09-12-2026 | … |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | a faire | 09-12-2026 | … |
+| Message clair quand aucun résultat ne correspond | a faire | 09-12-2026 | … |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 

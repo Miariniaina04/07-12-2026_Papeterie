@@ -1,0 +1,33 @@
+{% extends "layout.twig" %}
+
+{% block title %}Connexion{% endblock %}
+
+{% block body %}
+    <h1>Connexion</h1>
+
+    {% if error %}
+        <p style="color: #b91c1c;">{{ error }}</p>
+    {% endif %}
+
+    <form method="POST" action="{{ base_url }}login">
+        <div>
+            <label for="email">Adresse e-mail</label><br>
+            <input
+                type="email"
+                id="email"
+                name="email"
+                value="{{ old_email|default('') }}"
+                required
+            >
+        </div>
+        <br>
+        <div>
+            <label for="password">Mot de passe</label><br>
+            <input type="password" id="password" name="password" required>
+        </div>
+        <br>
+        <button type="submit">Se connecter</button>
+    </form>
+
+    <p>Pas encore de compte ? <a href="{{ base_url }}register">Créer un compte</a></p>
+{% endblock %}

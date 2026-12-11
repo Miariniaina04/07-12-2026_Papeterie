@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\ClientController;
+use App\Model\ClientModel;
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use flight\database\SimplePdo;
@@ -125,7 +126,7 @@ class ClientControllerTest extends TestCase
                 })
             );
 
-        (new ClientController($app, $db, $this->session))->index();
+        (new ClientController($app, new ClientModel($db), $this->session))->index();
     }
 
     public function testCreateRendersFormWithCsrfToken(): void
@@ -143,7 +144,7 @@ class ClientControllerTest extends TestCase
                 })
             );
 
-        (new ClientController($app, $this->createDb(), $this->session))->create();
+        (new ClientController($app, new ClientModel($this->createDb()), $this->session))->create();
     }
 
     public function testShowRendersExistingClient(): void
@@ -158,7 +159,7 @@ class ClientControllerTest extends TestCase
                 })
             );
 
-        (new ClientController($app, $this->createDb(), $this->session))->show(1);
+        (new ClientController($app, new ClientModel($this->createDb()), $this->session))->show(1);
     }
 
     public function testShowReturns404ForMissingClient(): void
@@ -169,7 +170,7 @@ class ClientControllerTest extends TestCase
             ->with(404, 'Client introuvable.');
         $app->expects($this->never())->method('render');
 
-        (new ClientController($app, $this->createDb(), $this->session))->show(999);
+        (new ClientController($app, new ClientModel($this->createDb()), $this->session))->show(999);
     }
 
     public function testStoreRejectsMissingNameAndPreservesSubmittedValues(): void
@@ -194,7 +195,7 @@ class ClientControllerTest extends TestCase
                 })
             );
 
-        (new ClientController($app, $this->createDb(), $this->session))->store();
+        (new ClientController($app, new ClientModel($this->createDb()), $this->session))->store();
         $this->assertSame(12, $this->clientCount());
     }
 
@@ -212,7 +213,7 @@ class ClientControllerTest extends TestCase
             ->method('halt')
             ->with(403, 'Jeton de sécurité invalide. Rechargez le formulaire.');
 
-        (new ClientController($app, $this->createDb(), $this->session))->store();
+        (new ClientController($app, new ClientModel($this->createDb()), $this->session))->store();
         $this->assertSame(12, $this->clientCount());
     }
 
@@ -229,7 +230,7 @@ class ClientControllerTest extends TestCase
         $app = $this->createApp($request);
         $app->expects($this->once())->method('redirect')->with('/clients/13');
 
-        (new ClientController($app, $this->createDb(), $this->session))->store();
+        (new ClientController($app, new ClientModel($this->createDb()), $this->session))->store();
 
         $db = $this->createDb();
         $client = $db->runQuery('SELECT nom, type_client, contact FROM client WHERE id_client = 13')
@@ -252,7 +253,7 @@ class ClientControllerTest extends TestCase
         $app = $this->createApp($request);
         $app->expects($this->once())->method('redirect')->with('/clients/1');
 
-        (new ClientController($app, $this->createDb(), $this->session))->update(1);
+        (new ClientController($app, new ClientModel($this->createDb()), $this->session))->update(1);
 
         $db = $this->createDb();
         $client = $db->runQuery('SELECT nom, type_client, contact FROM client WHERE id_client = 1')
@@ -277,7 +278,7 @@ class ClientControllerTest extends TestCase
                 })
             );
 
-        (new ClientController($app, $this->createDb(), $this->session))->confirmDelete(1);
+        (new ClientController($app, new ClientModel($this->createDb()), $this->session))->confirmDelete(1);
     }
 
     public function testDestroyDeletesClientAfterValidConfirmation(): void
@@ -288,7 +289,7 @@ class ClientControllerTest extends TestCase
         $app = $this->createApp($request);
         $app->expects($this->once())->method('redirect')->with('/clients');
 
-        (new ClientController($app, $this->createDb(), $this->session))->destroy(12);
+        (new ClientController($app, new ClientModel($this->createDb()), $this->session))->destroy(12);
 
         $this->assertSame(0, (int) $this->createDb()->fetchField(
             'SELECT COUNT(*) FROM client WHERE id_client = ?',
@@ -310,7 +311,7 @@ class ClientControllerTest extends TestCase
                 'Ce client ne peut pas être supprimé car il est associé à une ou plusieurs ventes.'
             );
 
-        (new ClientController($app, $this->createDb(), $this->session))->destroy(1);
+        (new ClientController($app, new ClientModel($this->createDb()), $this->session))->destroy(1);
 
         $this->assertSame(12, $this->clientCount());
     }

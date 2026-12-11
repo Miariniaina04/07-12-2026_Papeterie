@@ -1,0 +1,44 @@
+{% extends "layout.twig" %}
+
+{% block title %}Inscription{% endblock %}
+
+{% block body %}
+    <h1>Inscription</h1>
+
+    {% if error %}
+        <p style="color: #b91c1c;">{{ error }}</p>
+    {% endif %}
+
+    <form method="POST" action="{{ base_url }}register">
+        <div>
+            <label for="nom_complet">Nom complet</label><br>
+            <input
+                type="text"
+                id="nom_complet"
+                name="nom_complet"
+                value="{{ old_nom_complet|default('') }}"
+                required
+            >
+        </div>
+        <br>
+        <div>
+            <label for="email">Adresse e-mail</label><br>
+            <input
+                type="email"
+                id="email"
+                name="email"
+                value="{{ old_email|default('') }}"
+                required
+            >
+        </div>
+        <br>
+        <div>
+            <label for="password">Mot de passe (8 caractères minimum)</label><br>
+            <input type="password" id="password" name="password" minlength="8" required>
+        </div>
+        <br>
+        <button type="submit">S'inscrire</button>
+    </form>
+
+    <p>Déjà inscrit ? <a href="{{ base_url }}login">Se connecter</a></p>
+{% endblock %}

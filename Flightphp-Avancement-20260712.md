@@ -145,7 +145,7 @@ Le schéma SQLite de `Base/schema.sql` reprend les articles, catégories, packs,
 | Suppression avec confirmation | Terminer | 07-12-2026 | 4041 |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
-
+architecture MVC - 
 …
 
 ---
@@ -154,11 +154,11 @@ Le schéma SQLite de `Base/schema.sql` reprend les articles, catégories, packs,
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Inscription | [ ] | … | … |
-| Connexion avec mot de passe haché | [ ] | … | … |
-| Déconnexion | [ ] | … | … |
-| Protection des pages selon le rôle | [ ] | … | … |
-| Contrôle des droits sur chaque route | [ ] | … | … |
+| Inscription | Terminer | 09-12-2026 | 4327 |
+| Connexion avec mot de passe haché | terminer | 09-12-2026 | 4327 |
+| Déconnexion | en cours | en cours | 4327 |
+| Protection des pages selon le rôle | a fairer | 09-12-2026| 4327 |
+| Contrôle des droits sur chaque route | a fairer | 09-12-2026 | 4327 |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 

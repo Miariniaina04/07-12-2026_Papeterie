@@ -4,35 +4,31 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use flight\database\SimplePdo;
+use App\Model\ClientModel;
 use flight\Engine;
 use flight\Session;
-use PDO;
 
 final class ClientController
 {
-    private const CLIENT_TYPES = ['PARENT', 'ECOLE', 'ETABLISSEMENT', 'AUTRE'];
-
     /** @var Engine */
     private $app;
 
-    /** @var SimplePdo */
-    private $db;
+    private ClientModel $clientModel;
 
     /** @var Session */
     private $session;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    public function __construct(Engine $app, ClientModel $clientModel, Session $session)
     {
         $this->app = $app;
-        $this->db = $db;
+        $this->clientModel = $clientModel;
         $this->session = $session;
     }
 
     public function index(): void
     {
         $perPage = 10;
-        $totalClients = (int) $this->db->fetchField('SELECT COUNT(*) FROM client');
+        $totalClients = $this->clientModel->countAll();
         $totalPages = max(1, (int) ceil($totalClients / $perPage));
 
         $requestedPage = $this->app->request()->query['page'];
@@ -44,13 +40,7 @@ final class ClientController
         $page = min($validatedPage === false ? 1 : $validatedPage, $totalPages);
         $offset = ($page - 1) * $perPage;
 
-        $clients = $this->db->runQuery(
-            'SELECT id_client, nom, type_client, contact
-             FROM client
-             ORDER BY nom COLLATE NOCASE ASC, id_client ASC
-             LIMIT ? OFFSET ?',
-            [$perPage, $offset]
-        )->fetchAll(PDO::FETCH_ASSOC);
+        $clients = $this->clientModel->paginate($perPage, $offset);
 
         $firstPageLink = max(1, $page - 2);
         $lastPageLink = min($totalPages, $page + 2);
@@ -103,12 +93,11 @@ final class ClientController
             return;
         }
 
-        $this->db->runQuery(
-            'INSERT INTO client (nom, type_client, contact) VALUES (?, ?, ?)',
-            [$values['nom'], $values['type_client'], $values['contact'] === '' ? null : $values['contact']]
+        $id = $this->clientModel->create(
+            $values['nom'],
+            $values['type_client'],
+            $values['contact'] === '' ? null : $values['contact']
         );
-
-        $id = (int) $this->db->lastInsertId();
         $this->app->redirect('/clients/' . $id);
     }
 
@@ -158,14 +147,11 @@ final class ClientController
             return;
         }
 
-        $this->db->runQuery(
-            'UPDATE client SET nom = ?, type_client = ?, contact = ? WHERE id_client = ?',
-            [
-                $values['nom'],
-                $values['type_client'],
-                $values['contact'] === '' ? null : $values['contact'],
-                (int) $client['id_client'],
-            ]
+        $this->clientModel->update(
+            (int) $client['id_client'],
+            $values['nom'],
+            $values['type_client'],
+            $values['contact'] === '' ? null : $values['contact']
         );
 
         $this->app->redirect('/clients/' . (int) $client['id_client']);
@@ -201,10 +187,7 @@ final class ClientController
             return;
         }
 
-        $linkedSales = (int) $this->db->fetchField(
-            'SELECT COUNT(*) FROM vente WHERE id_client = ?',
-            [(int) $client['id_client']]
-        );
+        $linkedSales = $this->clientModel->countLinkedSales((int) $client['id_client']);
         if ($linkedSales > 0) {
             $this->app->halt(
                 409,
@@ -213,7 +196,7 @@ final class ClientController
             return;
         }
 
-        $this->db->runQuery('DELETE FROM client WHERE id_client = ?', [(int) $client['id_client']]);
+        $this->clientModel->delete((int) $client['id_client']);
         $this->app->redirect('/clients');
     }
 
@@ -230,12 +213,7 @@ final class ClientController
             return null;
         }
 
-        $row = $this->db->runQuery(
-            'SELECT id_client, nom, type_client, contact FROM client WHERE id_client = ?',
-            [$clientId]
-        )->fetch(PDO::FETCH_ASSOC);
-
-        return is_array($row) ? $row : null;
+        return $this->clientModel->findById((int) $clientId);
     }
 
     /**
@@ -268,7 +246,7 @@ final class ClientController
             $errors['nom'] = 'Le nom ne doit pas dépasser 150 caractères.';
         }
 
-        if (!in_array($values['type_client'], self::CLIENT_TYPES, true)) {
+        if (!in_array($values['type_client'], ClientModel::TYPES, true)) {
             $errors['type_client'] = 'Sélectionnez un type de client valide.';
         }
 
@@ -297,7 +275,7 @@ final class ClientController
             'errors' => $errors,
             'clientId' => $clientId,
             'csrfToken' => $token,
-            'clientTypes' => self::CLIENT_TYPES,
+            'clientTypes' => ClientModel::TYPES,
         ]);
     }
 
@@ -312,10 +290,7 @@ final class ClientController
             $this->session->set('client_csrf_token', $token);
         }
 
-        $linkedSales = (int) $this->db->fetchField(
-            'SELECT COUNT(*) FROM vente WHERE id_client = ?',
-            [(int) $client['id_client']]
-        );
+        $linkedSales = $this->clientModel->countLinkedSales((int) $client['id_client']);
 
         $this->app->render('clients/delete', [
             'client' => $client,
