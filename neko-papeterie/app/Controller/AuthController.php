@@ -85,7 +85,11 @@ class AuthController
         $this->session->set('user_id', $user['id_utilisateur']);
         $this->session->set('code_role', $user['code_role']);
 
-        Flight::redirect('/');
+        if ($this->session->get('user_id')) {
+        $this->app->redirect('/');
+        return;
+        }
+        // Flight::redirect('/');
     }
 
     public function logout(): void
