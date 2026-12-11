@@ -44,16 +44,16 @@ git status --short
 git branch --show-current
 ```
 
-Ajouter seulement les hunks concernant les clients dans les fichiers partagés.
-Quand `git add -p` le demande, choisir les hunks clients et laisser les hunks
+Ajouter seulement les hunks concernant les Articles dans les fichiers partagés.
+Quand `git add -p` le demande, choisir les hunks Articles et laisser les hunks
 articles non indexés. Si un hunk mélange les deux fonctionnalités, utiliser
 l'option `s` pour le découper. Ne pas faire ensuite `git add` de ces deux fichiers en entier.
 ```bash
 git add -p neko-papeterie/app/config/routes.php
 git add -p neko-papeterie/app/views/layout.twig
-git add neko-papeterie/app/Controller/ClientController.php \
-  neko-papeterie/app/views/clients/ \
-  neko-papeterie/tests/Unit/ClientControllerTest.php
+git add neko-papeterie/app/Controller/ArticleController.php \
+  neko-papeterie/app/views/Articles/ \
+  neko-papeterie/tests/Unit/ArticleControllerTest.php
 ```
 
 Ajouter aussi, un par un, les autres fichiers non liés aux articles que l'on veut
@@ -120,4 +120,17 @@ git push origin main
 # supprimer la branche
 git branch -d feature/articles
 ```
+```bash
+git restore --staged .
+git add \
+  neko-papeterie/app/Controller/ArticleController.php \
+  neko-papeterie/app/Model/ArticleModel.php \
+  neko-papeterie/tests/Unit/ArticleControllerTest.php \
+```
+```bash
+git status
+git diff --cached --stat
+```
 
+### Etape 2
+> table : commande & ligne_commande + status
