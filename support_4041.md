@@ -131,3 +131,21 @@ git add \
 git status
 git diff --cached --stat
 ```
+
+---
+# 11-12-2026
+## merge main -> feature/articles/main
+```bash
+git fetch origin/main
+git merge origin/main
+## regler les conflict et les merge
+
+git add .
+git commit -m "fusion 1 : ajout authentification"
+git push origin feature/articles/stock
+```
+
+## Etape 3 : recherche, filtres et tri des listes
+1. La vue envoie les critères par formulaire `GET` ; la recherche se déclenche après 350 ms et les critères restent visibles dans l’adresse.
+2. Le contrôleur valide et normalise les valeurs, puis transmet les filtres et le tri demandé au modèle MVC.
+3. Le modèle construit les conditions SQL avec paramètres liés et trie via une liste blanche, avant d’appliquer la pagination ; les liens conservent les critères.

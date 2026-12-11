@@ -97,11 +97,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | en cours | 09-12-2026 | … |
-| Recherche textuelle avec délai de déclenchement | a faire | 09-12-2026 | … |
-| Filtres (statut, date, catégorie) | a faire | 09-12-2026 | … |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | a faire | 09-12-2026 | … |
-| Message clair quand aucun résultat ne correspond | a faire | 09-12-2026 | … |
+| Tri par colonne sur l'ensemble des données (côté serveur) | terminé | 11-12-2026 | terminer |
+| Recherche textuelle avec délai de déclenchement | terminé | 11-12-2026 | terminer |
+| Filtres (statut, date, catégorie) | terminé | 11-12-2026 | terminer |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | terminé | 11-12-2026 | terminer |
+| Message clair quand aucun résultat ne correspond | terminé | 11-12-2026 | terminer |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
