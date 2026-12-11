@@ -80,6 +80,41 @@ class ClientControllerTest extends TestCase
         $this->assertIndexPage('50', 2, 2, 11, 12, [1, 2]);
     }
 
+    public function testIndexSearchesAndSortsFilteredClients(): void
+    {
+        $db = DatabaseFactory::create(new Config([
+            'database' => [
+                'driver' => 'sqlite',
+                'file_path' => $this->dbPath,
+            ],
+        ]));
+        $request = new Request();
+        $request->query = new Collection([
+            'q' => 'Client 1',
+            'sort' => 'nom',
+            'direction' => 'DESC',
+        ]);
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'request'])
+            ->getMock();
+        $app->method('request')->willReturn($request);
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'clients/index',
+                $this->callback(static function (array $data): bool {
+                    return $data['totalClients'] === 3
+                        && array_map('intval', array_column($data['clients'], 'id_client')) === [12, 11, 10]
+                        && $data['filters'] === ['q' => 'Client 1']
+                        && $data['direction'] === 'DESC'
+                        && strpos($data['paginationQuery'], 'q=Client%201') !== false;
+                })
+            );
+
+        (new ClientController($app, new ClientModel($db), $this->session))->index();
+    }
+
     /**
      * @param mixed $queryPage
      * @param array<int, int> $expectedPages

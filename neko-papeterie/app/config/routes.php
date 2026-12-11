@@ -8,6 +8,7 @@
 
 use App\Controller\ArticleController;
 use App\Controller\AuthController;
+use App\Controller\CommandeController;
 use App\Controller\ClientController;
 use App\Controller\HelloController;
 use App\Controller\HomeController;
@@ -56,6 +57,18 @@ $router->group('', function (Router $router) use ($config, $app, $session, $db) 
             $router->get('/articles/@id:[0-9]+/delete', [ArticleController::class, 'confirmDelete']);
             $router->post('/articles/@id:[0-9]+/delete', [ArticleController::class, 'destroy']);
         }, [new RoleMiddleware(['GESTIONNAIRE', 'ADMINISTRATEUR'], $app, $session, $db)]);
+        $router->get('/articles', [ArticleController::class, 'index']);
+        $router->get('/articles/new', [ArticleController::class, 'create']);
+        $router->post('/articles', [ArticleController::class, 'store']);
+        $router->get('/articles/@id:[0-9]+', [ArticleController::class, 'show']);
+        $router->get('/articles/@id:[0-9]+/edit', [ArticleController::class, 'edit']);
+        $router->post('/articles/@id:[0-9]+', [ArticleController::class, 'update']);
+        $router->get('/articles/@id:[0-9]+/delete', [ArticleController::class, 'confirmDelete']);
+        $router->post('/articles/@id:[0-9]+/delete', [ArticleController::class, 'destroy']);
+
+        $router->get('/commandes', [CommandeController::class, 'index']);
+        $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'show']);
+        $router->post('/commandes/@id:[0-9]+/status', [CommandeController::class, 'changeStatus']);
 
         // À protéger aussi si l'API n'est pas publique
         $router->group('/api', function (Router $router) {

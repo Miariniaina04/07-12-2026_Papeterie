@@ -8,18 +8,81 @@
     table.articles { width: 100%; border-collapse: collapse; }
     .articles th, .articles td { padding: .7rem; border-bottom: 1px solid var(--border); text-align: left; }
     .articles th { color: var(--muted); font-size: .85rem; }
+    .list-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin: 1rem 0; }
+    .list-filters label { display: grid; gap: .25rem; }
     .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
     .pagination a, .pagination span { padding: .35rem .65rem; border: 1px solid var(--border); border-radius: 5px; }
     .pagination [aria-current="page"] { color: var(--text); background: var(--accent); border-color: var(--accent); }
 </style>
+<script nonce="{{ csp_nonce }}">
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.querySelector('[data-list-filter]');
+        if (!form) return;
+        const search = form.querySelector('[data-debounce]');
+        let timer;
+        if (search) {
+            search.addEventListener('input', function () {
+                window.clearTimeout(timer);
+                timer = window.setTimeout(function () { form.requestSubmit(); }, 350);
+            });
+        }
+        form.querySelectorAll('select').forEach(function (control) {
+            control.addEventListener('change', function () {
+                window.clearTimeout(timer);
+                form.requestSubmit();
+            });
+        });
+    });
+</script>
 {% endblock %}
 
 {% block body %}
 <div class="card">
     <h1>Articles</h1>
     <p><a href="{{ base_url }}articles/new">Ajouter un article</a></p>
+    <form class="list-filters" method="get" action="{{ base_url }}articles" data-list-filter>
+        <label>
+            Recherche
+            <input type="search" name="q" value="{{ filters.q }}" placeholder="Article ou catégorie" data-debounce>
+        </label>
+        <label>
+            Catégorie
+            <select name="categorie">
+                <option value="">Toutes</option>
+                {% for category in categories %}
+                    <option value="{{ category.id_categorie }}" {{ filters.categorie == category.id_categorie ? 'selected' : '' }}>
+                        {{ category.libelle }}
+                    </option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            Trier par
+            <select name="sort">
+                <option value="libelle" {{ sort == 'libelle' ? 'selected' : '' }}>Libellé</option>
+                <option value="categorie" {{ sort == 'categorie' ? 'selected' : '' }}>Catégorie</option>
+                <option value="prix" {{ sort == 'prix' ? 'selected' : '' }}>Prix</option>
+                <option value="stock" {{ sort == 'stock' ? 'selected' : '' }}>Stock</option>
+                <option value="type" {{ sort == 'type' ? 'selected' : '' }}>Type</option>
+            </select>
+        </label>
+        <label>
+            Ordre
+            <select name="direction">
+                <option value="ASC" {{ direction == 'ASC' ? 'selected' : '' }}>Croissant</option>
+                <option value="DESC" {{ direction == 'DESC' ? 'selected' : '' }}>Décroissant</option>
+            </select>
+        </label>
+        <noscript><button type="submit">Appliquer</button></noscript>
+        <a href="{{ base_url }}articles">Effacer les critères</a>
+    </form>
+
     {% if totalArticles == 0 %}
-        <p>Aucun article enregistré.</p>
+        {% if filters.q != '' or filters.categorie != '' %}
+            <p role="status">Aucun article ne correspond à ces critères.</p>
+        {% else %}
+            <p>Aucun article enregistré.</p>
+        {% endif %}
     {% else %}
         <p class="muted">
             Affichage de {{ firstItem }} à {{ lastItem }} sur {{ totalArticles }} article{{ totalArticles == 1 ? '' : 's' }}.
@@ -31,6 +94,7 @@
                         <th scope="col">Libellé</th>
                         <th scope="col">Catégorie</th>
                         <th scope="col">Prix (Ar)</th>
+                        <th scope="col">Stock</th>
                         <th scope="col">Type</th>
                     </tr>
                 </thead>
@@ -40,6 +104,7 @@
                             <td><a href="{{ base_url }}articles/{{ article.id_article }}">{{ article.libelle }}</a></td>
                             <td>{{ article.categorie }}</td>
                             <td>{{ article.prix_ariary|number_format(0, ',', ' ') }}</td>
+                            <td>{{ article.stock }}</td>
                             <td>{{ article.est_pack ? 'Pack' : 'Article' }}</td>
                         </tr>
                     {% endfor %}
@@ -50,29 +115,25 @@
         {% if totalPages > 1 %}
             <nav class="pagination" aria-label="Pagination des articles">
                 {% if currentPage > 1 %}
-                    <a rel="prev" href="{{ base_url }}articles?page={{ currentPage - 1 }}">Précédent</a>
+                    <a rel="prev" href="{{ base_url }}articles?{{ paginationQuery }}page={{ currentPage - 1 }}">Précédent</a>
                 {% endif %}
-
                 {% if pages[0] > 1 %}
-                    <a href="{{ base_url }}articles?page=1">1</a>
+                    <a href="{{ base_url }}articles?{{ paginationQuery }}page=1">1</a>
                     {% if pages[0] > 2 %}<span aria-hidden="true">…</span>{% endif %}
                 {% endif %}
-
                 {% for page in pages %}
                     {% if page == currentPage %}
                         <span aria-current="page">{{ page }}</span>
                     {% else %}
-                        <a href="{{ base_url }}articles?page={{ page }}">{{ page }}</a>
+                        <a href="{{ base_url }}articles?{{ paginationQuery }}page={{ page }}">{{ page }}</a>
                     {% endif %}
                 {% endfor %}
-
                 {% if pages|last < totalPages %}
                     {% if pages|last < totalPages - 1 %}<span aria-hidden="true">…</span>{% endif %}
-                    <a href="{{ base_url }}articles?page={{ totalPages }}">{{ totalPages }}</a>
+                    <a href="{{ base_url }}articles?{{ paginationQuery }}page={{ totalPages }}">{{ totalPages }}</a>
                 {% endif %}
-
                 {% if currentPage < totalPages %}
-                    <a rel="next" href="{{ base_url }}articles?page={{ currentPage + 1 }}">Suivant</a>
+                    <a rel="next" href="{{ base_url }}articles?{{ paginationQuery }}page={{ currentPage + 1 }}">Suivant</a>
                 {% endif %}
             </nav>
         {% endif %}

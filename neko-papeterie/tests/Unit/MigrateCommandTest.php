@@ -175,32 +175,44 @@ class MigrateCommandTest extends TestCase
         $this->assertStringContainsString('🚀', $statements[1]);
     }
 
+    public function testSplitSqlKeepsTriggerBodiesTogether(): void
+    {
+        $sql = "CREATE TABLE demo (id INTEGER PRIMARY KEY, value TEXT);\n"
+            . "CREATE TRIGGER demo_trigger AFTER INSERT ON demo\n"
+            . "BEGIN\n"
+            . "    UPDATE demo SET value = 'BEGIN' WHERE id = NEW.id;\n"
+            . "    SELECT CASE WHEN NEW.value = 'invalid' THEN RAISE(ABORT, 'invalid') END;\n"
+            . "END;\n"
+            . "CREATE TABLE after_trigger (id INTEGER PRIMARY KEY);\n";
+
+        $statements = $this->splitSql($sql);
+        $this->assertCount(3, $statements);
+        $this->assertStringContainsString('CREATE TRIGGER demo_trigger', $statements[1]);
+        $this->assertStringContainsString('END;', $statements[1]);
+
+        $db = DatabaseFactory::create(new Config([
+            'database' => [
+                'driver' => 'sqlite',
+                'file_path' => $this->dbPath,
+            ],
+        ]));
+        foreach ($statements as $statement) {
+            $db->exec($statement);
+        }
+        $db->exec("INSERT INTO demo (value) VALUES ('valid')");
+        $this->assertSame('BEGIN', $db->fetchField('SELECT value FROM demo WHERE id = 1'));
+    }
+
     /**
      * @return array<int,string>
      */
     private function splitSql(string $sql): array
     {
-        $lines = preg_split('/\R/u', $sql);
-        $cleaned = [];
-        if ($lines !== false) {
-            foreach ($lines as $line) {
-                if (strpos(ltrim($line), '--') === 0) {
-                    continue;
-                }
-                $cleaned[] = $line;
-            }
-        }
-        $body = implode("\n", $cleaned);
-        $parts = preg_split('/;\s*[\r\n]+/u', $body);
-        $out = [];
-        if ($parts !== false) {
-            foreach ($parts as $part) {
-                $part = trim($part);
-                if ($part !== '') {
-                    $out[] = $part;
-                }
-            }
-        }
-        return $out;
+        $command = new MigrateCommand([]);
+        $method = new \ReflectionMethod(MigrateCommand::class, 'splitSql');
+        $method->setAccessible(true);
+        $statements = $method->invoke($command, $sql);
+
+        return is_array($statements) ? $statements : [];
     }
 }

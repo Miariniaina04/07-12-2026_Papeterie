@@ -28,3 +28,22 @@ git switch -c feature/articles/stock
 - [index.twig](./neko-papeterie/app/views/articles/index.twig)
 - [show.twig](./neko-papeterie/app/views/articles/show.twig)
 - [form.twig](./neko-papeterie/app/views/articles/form.twig)
+
+## Filtre - Flightphp 2 : 11-12-2026
+* **Controller**
+* [ClientController.php](./neko-papeterie/app/Controller/ClientController.php)
+* [ClientControllerTest.php](./neko-papeterie/tests/Unit/ClientControllerTest.php)
+* [ArticleController.php](./neko-papeterie/app/Controller/ArticleController.php)
+* [ArticleControllerTest.php](./neko-papeterie/tests/Unit/ArticleControllerTest.php)
+* [CommandeControllerTest.php](./neko-papeterie/app/Controller/CommandeController.php)
+* [CommandeController.php](./neko-papeterie/tests/Unit/CommandeControllerTest.php)
+
+* **Model**
+* [ArticleModel.php](./neko-papeterie/app/Model/ArticleModel.php)
+* [ClientModel.php](./neko-papeterie/app/Model/ClientModel.php)
+* [CommandeModel.php](./neko-papeterie/app/Model/CommandeModel.php)
+
+* **Views**
+* [index.twig](./neko-papeterie/app/views/clients/index.twig)
+* [index.twing](./neko-papeterie/app/views/commandes/index.twig)
+* [index.twing](./neko-papeterie/app/views/articles/index.twig)

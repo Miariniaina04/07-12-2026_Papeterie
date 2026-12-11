@@ -2,6 +2,7 @@ erDiagram
     ROLE_UTILISATEUR ||--o{ UTILISATEUR : attribue
     UTILISATEUR ||--o{ COMMANDE : cree
     UTILISATEUR o|--o{ COMMANDE : valide
+    CLIENT o|--o{ COMMANDE : concerne
     COMMANDE ||--o{ LIGNE_COMMANDE : contient
     ARTICLE ||--o{ LIGNE_COMMANDE : concerne
 
@@ -37,6 +38,8 @@ erDiagram
         INTEGER id_commande PK
         TEXT date_commande
         TEXT statut
+        INTEGER total_ariary
+        INTEGER id_client FK
         INTEGER id_utilisateur FK
         INTEGER validee_par FK
     }

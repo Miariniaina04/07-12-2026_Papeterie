@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (user git) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (nom, prénom) | Miariniaina04 |
+| ETU 1 (numéro étudiant du membre 1) | 4041 |
+| Membre 2 (nom, prénom) | MiahajaRavelo |
+| ETU 2 (numéro étudiant du membre 2) | 4327 |
+| Contexte choisi (gargote, papeterie, autre) | papeterie |
+| Nom du projet | Neko Papeterie |
+| Adresse du dépôt Git | https://github.com/Miariniaina04/07-12-2026_Papeterie.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 

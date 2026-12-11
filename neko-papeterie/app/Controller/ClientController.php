@@ -28,10 +28,23 @@ final class ClientController
     public function index(): void
     {
         $perPage = 10;
-        $totalClients = $this->clientModel->countAll();
+        $query = $this->app->request()->query;
+        $search = $this->queryString($query['q'] ?? '');
+        $sort = ClientModel::normalizeSort($this->queryString($query['sort'] ?? 'nom'));
+        $direction = strtoupper($this->queryString($query['direction'] ?? 'ASC')) === 'DESC'
+            ? 'DESC'
+            : 'ASC';
+        $filters = ['q' => $search];
+        $paginationQuery = http_build_query(
+            ['q' => $search, 'sort' => $sort, 'direction' => $direction],
+            '',
+            '&',
+            PHP_QUERY_RFC3986
+        );
+        $totalClients = $this->clientModel->countAll($filters);
         $totalPages = max(1, (int) ceil($totalClients / $perPage));
 
-        $requestedPage = $this->app->request()->query['page'];
+        $requestedPage = $query['page'] ?? null;
         $validatedPage = is_scalar($requestedPage)
             ? filter_var((string) $requestedPage, FILTER_VALIDATE_INT, [
                 'options' => ['min_range' => 1],
@@ -40,7 +53,7 @@ final class ClientController
         $page = min($validatedPage === false ? 1 : $validatedPage, $totalPages);
         $offset = ($page - 1) * $perPage;
 
-        $clients = $this->clientModel->paginate($perPage, $offset);
+        $clients = $this->clientModel->paginate($perPage, $offset, $filters, $sort, $direction);
 
         $firstPageLink = max(1, $page - 2);
         $lastPageLink = min($totalPages, $page + 2);
@@ -53,7 +66,19 @@ final class ClientController
             'pages' => range($firstPageLink, $lastPageLink),
             'firstItem' => $totalClients === 0 ? 0 : $offset + 1,
             'lastItem' => min($offset + count($clients), $totalClients),
+            'filters' => $filters,
+            'sort' => $sort,
+            'direction' => $direction,
+            'paginationQuery' => $paginationQuery === '' ? '' : $paginationQuery . '&',
         ]);
+    }
+
+    /**
+     * @param mixed $value
+     */
+    private function queryString($value): string
+    {
+        return is_scalar($value) ? substr(trim((string) $value), 0, 100) : '';
     }
 
     /**

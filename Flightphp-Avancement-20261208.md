@@ -27,6 +27,11 @@
 - [x] Les clients : liste, détail, création, modification et suppression avec confirmation
 - [x] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
 - [ ] Le `README` permet de lancer le projet (a faire)
+- [ ] Inscription, connexion et déconnexion fonctionnent (mot de passe haché) (a faire)
+- [ ] Les rôles et la protection des routes fonctionnent (a faire)
+- [x] Les clients : liste, détail, création, modification et suppression avec confirmation
+- [x] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
+- [ ] Le `README` permet de lancer le projet (a faire)
 
 **Points du niveau 1 encore fragiles à corriger avant de continuer :** …
 
@@ -37,13 +42,13 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Produits et catégories | Bloqué | 08-12-2026 |
-| 2 | Commandes et lignes de commande | À faire | 08-12-202608-12-2026 |
-| 3 | Tri, recherche et filtres | À faire | 08-12-202608-12-2026 |
-| 4 | Formulaires complets | À faire | 08-12-202608-12-2026 |
-| 5 | Suppression logique et suppression définitive | À faire | 08-12-202608-12-2026 |
-| 6 | Tableau de bord | À faire | 08-12-202608-12-2026 |
-| 7 | Profil et paramètres | À faire | 08-12-202608-12-2026 |
-| 8 | Navigation et retours à l'utilisateur | À faire | 08-12-202608-12-2026 |
+| 2 | Commandes et lignes de commande | À faire | 09-12-2026 |
+| 3 | Tri, recherche et filtres | À faire | 09-12-2026 |
+| 4 | Formulaires complets | À faire | 09-12-2026 |
+| 5 | Suppression logique et suppression définitive | À faire | 09-12-2026 |
+| 6 | Tableau de bord | À faire | 09-12-2026 |
+| 7 | Profil et paramètres | À faire | 09-12-2026 |
+| 8 | Navigation et retours à l'utilisateur | À faire | 09-12-2026 |
 | 9 | Design finalisé | À faire | … |
 | 10 | Jalon final et démonstration | À faire | … |
 
@@ -57,7 +62,7 @@
 | Liste des produits avec leur catégorie | `terminer` | 08-12-2026 | 4041 |
 | Détail d'un produit | `terminer` | 08-12-2026 | 4041 |
 | Création et modification d'un produit (prix, stock, catégorie) | `Bloqué`| 08-12-2026 | 4041 |
-| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [a faire] | 08-12-2026 | 4327 |
+| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | `Bloqué` | 09-12-2026 | 4327 |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
@@ -72,11 +77,11 @@
 | Tables `Order` et `OrderLine` ajoutées au schéma | `terminer` | 08-12-2026 | 4041 |
 | Création d'une commande avec plusieurs lignes | `terminer` | 08-12-2026 | 4041 |
 | Prix unitaire copié dans la ligne (`unit_price`) | `terminer` | 08-12-2026 | 4041 |
-| Total de la commande recalculé à chaque modification des lignes | terminer | 08-12-2026 | 4041 |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | terminer | 08-12-2026 | 4041 |
-| Liste et détail d'une commande avec le client et les lignes | en cours | 09-12-2026 | … |
-| Un utilisateur ne modifie que ses propres commandes | bloquer | 09-12-2026 | … |
-| Annulation d'une commande par le gestionnaire | bloquer | 09-12-2026 | … |
+| Total de la commande recalculé à chaque modification des lignes | en cours | 09-12-2026 | 4041 |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | en cours | 09-12-2026 | 4041 |
+| Liste et détail d'une commande avec le client et les lignes | en cours | 09-12-2026 | 4041 |
+| Un utilisateur ne modifie que ses propres commandes | bloque | … | … |
+| Annulation d'une commande par le gestionnaire | [ ] | … | … |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
@@ -92,11 +97,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | en cours | 09-12-2026 | … |
-| Recherche textuelle avec délai de déclenchement | a faire | 09-12-2026 | … |
-| Filtres (statut, date, catégorie) | a faire | 09-12-2026 | … |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | a faire | 09-12-2026 | … |
-| Message clair quand aucun résultat ne correspond | a faire | 09-12-2026 | … |
+| Tri par colonne sur l'ensemble des données (côté serveur) | terminé | 11-12-2026 | terminer |
+| Recherche textuelle avec délai de déclenchement | terminé | 11-12-2026 | terminer |
+| Filtres (statut, date, catégorie) | terminé | 11-12-2026 | terminer |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | terminé | 11-12-2026 | terminer |
+| Message clair quand aucun résultat ne correspond | terminé | 11-12-2026 | terminer |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
@@ -224,8 +229,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
 | etape 1 | gemini | table article - categorie - stock | aucun | aucun |
-| etape 2 | gemini | table commande - ligne_commande - status(`en cours`, `valider`, `livrer`, `annuler`) | structure recommander pour ajouter status | mettre status dans 1 autre table mais pas faire 1 colonne CHECK |
-|etape 2 | liste & detail | faire avec architecture MVC | aucun | aucun |
+
 
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**

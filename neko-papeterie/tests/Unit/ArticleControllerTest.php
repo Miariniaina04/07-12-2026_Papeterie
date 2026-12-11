@@ -128,6 +128,60 @@ class ArticleControllerTest extends TestCase
         (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->index();
     }
 
+    public function testIndexFiltersSearchAndCategoryAndUsesSafeSort(): void
+    {
+        $db = $this->createDb();
+        $db->runQuery('INSERT INTO categorie (id_categorie, libelle) VALUES (?, ?)', [2, 'Stylos']);
+        $db->runQuery('UPDATE article SET id_categorie = ? WHERE id_article = ?', [2, 12]);
+        $request = new Request();
+        $request->query = new Collection([
+            'q' => 'Article 1',
+            'categorie' => '2',
+            'sort' => 'prix',
+            'direction' => 'DESC',
+        ]);
+        $app = $this->createApp($request);
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'articles/index',
+                $this->callback(static function (array $data): bool {
+                    return $data['totalArticles'] === 1
+                        && (int) $data['articles'][0]['id_article'] === 12
+                        && $data['filters'] === ['q' => 'Article 1', 'categorie' => '2']
+                        && $data['sort'] === 'prix'
+                        && $data['direction'] === 'DESC'
+                        && strpos($data['paginationQuery'], 'categorie=2') !== false;
+                })
+            );
+
+        (new ArticleController($app, new ArticleModel($db), $this->session))->index();
+    }
+
+    public function testIndexSortsAllArticlesBeforePaginating(): void
+    {
+        $request = new Request();
+        $request->query = new Collection([
+            'page' => '2',
+            'sort' => 'prix',
+            'direction' => 'DESC',
+        ]);
+        $app = $this->createApp($request);
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'articles/index',
+                $this->callback(static function (array $data): bool {
+                    return $data['totalArticles'] === 12
+                        && array_map('intval', array_column($data['articles'], 'id_article')) === [2, 1]
+                        && $data['firstItem'] === 11
+                        && $data['lastItem'] === 12;
+                })
+            );
+
+        (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->index();
+    }
+
     public function testShowRendersArticleAndMissingArticleReturns404(): void
     {
         $app = $this->createApp(new Request());

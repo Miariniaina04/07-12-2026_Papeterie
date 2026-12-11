@@ -241,29 +241,75 @@ class MigrateCommand extends AbstractBaseCommand
      */
     private function splitSql(string $sql): array
     {
-        // Strip line comments
         $lines = preg_split('/\R/u', $sql);
-        $cleaned = [];
-        if ($lines !== false) {
-            foreach ($lines as $line) {
-                $trim = ltrim($line);
-                if (strpos($trim, '--') === 0) {
-                    continue;
+        $out = [];
+        $buffer = [];
+        $insideTrigger = false;
+        $beginDepth = 0;
+        $caseDepth = 0;
+
+        if ($lines === false) {
+            return [];
+        }
+
+        foreach ($lines as $line) {
+            if (strpos(ltrim($line), '--') === 0) {
+                continue;
+            }
+
+            $buffer[] = $line;
+            if (!$insideTrigger && preg_match(
+                '/^\s*CREATE\s+(?:TEMP(?:ORARY)?\s+)?TRIGGER\b/i',
+                $line
+            ) === 1) {
+                $insideTrigger = true;
+            }
+
+            if ($insideTrigger) {
+                $tokensLine = preg_replace(
+                    "/'(?:''|[^'])*'|\"(?:\"\"|[^\"])*\"|`(?:``|[^`])*`/u",
+                    '',
+                    $line
+                );
+                if ($tokensLine !== null
+                    && preg_match_all('/\b(BEGIN|CASE|END)\b/i', $tokensLine, $matches) !== false
+                ) {
+                    foreach ($matches[1] as $token) {
+                        if (strcasecmp($token, 'BEGIN') === 0) {
+                            $beginDepth++;
+                        } elseif (strcasecmp($token, 'CASE') === 0) {
+                            $caseDepth++;
+                        } elseif ($caseDepth > 0) {
+                            $caseDepth--;
+                        } else {
+                            $beginDepth--;
+                        }
+                    }
                 }
-                $cleaned[] = $line;
+
+                if ($beginDepth === 0 && preg_match('/;\s*$/u', trim($line)) === 1) {
+                    $statement = trim(implode("\n", $buffer));
+                    if ($statement !== '') {
+                        $out[] = $statement;
+                    }
+                    $buffer = [];
+                    $insideTrigger = false;
+                }
+                continue;
+            }
+
+            if (preg_match('/;\s*$/u', trim($line)) === 1) {
+                $statement = trim(implode("\n", $buffer));
+                if ($statement !== '') {
+                    $out[] = $statement;
+                }
+                $buffer = [];
             }
         }
-        $body = implode("\n", $cleaned);
 
-        $parts = preg_split('/;\s*[\r\n]+/u', $body);
-        $out = [];
-        if ($parts !== false) {
-            foreach ($parts as $part) {
-                $part = trim($part);
-                if ($part !== '') {
-                    $out[] = $part;
-                }
-            }
+        $statement = trim(implode("\n", $buffer));
+        if ($statement !== '') {
+            $out[] = $statement;
         }
 
         return $out;

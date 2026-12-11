@@ -136,13 +136,13 @@ Le schéma SQLite de `Base/schema.sql` reprend les articles, catégories, packs,
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [client, ] | 07-12-2026 | 4041 |
-| Pagination | [client, ] | 07-12-2026 | 4041 |
-| Détail | [client, ] | 07-12-2026 |  |
-| Page 404 pour un identifiant inexistant | [client] | 07-12-2026 | 4041 |
+| Liste | Terminer | 07-12-2026 | 4041 |
+| Pagination | Terminer | 07-12-2026 | 4041 |
+| Détail | Terminer | 07-12-2026 |  |
+| Page 404 pour un identifiant inexistant | Terminer | 07-12-2026 | 4041 |
 | Formulaire de création avec validation côté serveur | [client ] | 07-12-2026 | 4041 |
-| Modification | [client] | 07-12-2026 | 4041 |
-| Suppression avec confirmation | [client] | 07-12-2026 | 4041 |
+| Modification | Terminer | 07-12-2026 | 4041 |
+| Suppression avec confirmation | Terminer | 07-12-2026 | 4041 |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 architecture MVC - 

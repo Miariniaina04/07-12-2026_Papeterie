@@ -1,7 +1,7 @@
 # Projet Flight
 ## Etape 1
 - **Nom du projet choisis :** Neko Papeterie
-- **Contexte :** c'est une petite boutique de quatier melant founitures scolaires classiques articles de bureau et petits objets illustres d'inspiration retro-mignone, ou l'on suit les ventes, les clients reguliers et les commandes quotidiennes sans se perdre dans les carnets.
+- **Contexte :** c'est une petite boutique de quatier melant founitures scolaires classiques articles de bureau et petits objets illustres d'inspiration retro-mignone, ou l'on suit les ventes, les Articles reguliers et les commandes quotidiennes sans se perdre dans les carnets.
 
 ## Etape 2
 ### Regles de travail Git (binome)
@@ -132,5 +132,20 @@ git status
 git diff --cached --stat
 ```
 
-### Etape 2
-> table : commande & ligne_commande + status
+---
+# 11-12-2026
+## merge main -> feature/articles/main
+```bash
+git fetch origin/main
+git merge origin/main
+## regler les conflict et les merge
+
+git add .
+git commit -m "fusion 1 : ajout authentification"
+git push origin feature/articles/stock
+```
+
+## Etape 3 : recherche, filtres et tri des listes
+1. La vue envoie les critères par formulaire `GET` ; la recherche se déclenche après 350 ms et les critères restent visibles dans l’adresse.
+2. Le contrôleur valide et normalise les valeurs, puis transmet les filtres et le tri demandé au modèle MVC.
+3. Le modèle construit les conditions SQL avec paramètres liés et trie via une liste blanche, avant d’appliquer la pagination ; les liens conservent les critères.
