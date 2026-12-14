@@ -15,3 +15,5 @@
 - [index.twig](./neko-papeterie/app/views/layout.twig)
 - [login.twig][./neko-papeterie/app/views/auth/login.twig]
 - [register.twig][./neko-papeterie/app/views/auth/register.twig]
+
+### Etape 7 : 

@@ -55,6 +55,7 @@ class AuthController
         $this->session->regenerate(true);
         $this->session->set('user_id', $userId);
         $this->session->set('code_role', 'UTILISATEUR');
+        $this->session->set('success', 'Inscription réussie.');
 
         Flight::redirect('/');
     }
@@ -84,6 +85,7 @@ class AuthController
         $this->session->regenerate(true);
         $this->session->set('user_id', $user['id_utilisateur']);
         $this->session->set('code_role', $user['code_role']);
+        $this->session->set('success', 'Vous etes bien connecte');
 
         if ($this->session->get('user_id')) {
         $this->app->redirect('/');
@@ -94,8 +96,7 @@ class AuthController
 
     public function logout(): void
     {
-        $_SESSION = [];
-
+        
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
             setcookie(
@@ -109,7 +110,19 @@ class AuthController
             );
         }
 
-        session_destroy();
-        Flight::redirect('/login');
+        $this->session->clear();
+        $this->app->redirect('/login');
+    }
+
+     public function showProfil($id): void
+    {
+        $params = ['id_utilisateur' => $id];
+        $user = $this->userModel->findById($id);
+        if ($client === null) {
+            $this->app->halt(404, 'Profil introuvable.');
+            return;
+        }
+        $this->app->render('auth/profil', ['user' => $user]);
+
     }
 }

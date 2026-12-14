@@ -60,4 +60,5 @@ class Utilisateur
 
         return (int) $this->db->lastInsertId();
     }
+
 }
