@@ -27,37 +27,55 @@ class AuthController
         $this->app->render('auth/register', ['error' => null]);
     }
 
-    public function register(): void
-    {
-        $nomComplet = $_POST['nom_complet'] ?? '';
-        $email = $_POST['email'] ?? '';
-        $password = $_POST['password'] ?? '';
+   public function register(): void
+{
+    $data = $this->app->request()->data->getData();
 
-        if (trim($nomComplet) === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 8) {
-            Flight::render('auth/register', ['error' => 'Champs invalides (mot de passe : 8 caractères minimum).']);
-            return;
-        }
+    $name = $data['nom_complet'] ?? null;
+    $email = $data['email'] ?? null;
+    $password = $data['password'] ?? null;
 
-        if ($this->userModel->findByEmailWithRole($email)) {
-            Flight::render('auth/register', ['error' => 'Cet email est déjà utilisé.']);
-            return;
-        }
+    if (!is_string($name) || !is_string($email) || !is_string($password)) {
+        $this->app->render('auth/register', [
+            'error' => 'Veuillez vérifier les champs saisis.',
+        ]);
+        return;
+    }
 
-        // Rôle par défaut à l'inscription : UTILISATEUR
-        $roleId = $this->userModel->getRoleIdByCode('UTILISATEUR');
-        if (!$roleId) {
-            Flight::response()->status(500)->write('Rôle UTILISATEUR introuvable dans role_utilisateur.');
-            return;
-        }
+    $name = trim($name);
+    $email = strtolower(trim($email));
 
-        $userId = $this->userModel->create($nomComplet, $email, $password, $roleId, 1);
+    if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 8) {
+        $this->app->render('auth/register', [
+            'error' => 'Champs invalides (mot de passe : 8 caractères minimum).',
+            'old_nom_complet' => $name,
+            'old_email' => $email,
+        ]);
+        return;
+    }
+
+    if ($this->userModel->findByEmailWithRole($email) !== null) {
+        $this->app->render('auth/register', [
+            'error' => 'Cet email est déjà utilisé.',
+            'old_nom_complet' => $name,
+            'old_email' => $email,
+        ]);
+        return;
+    }
+
+    $roleId = $this->userModel->getRoleIdByCode('UTILISATEUR');
+    if ($roleId === null) {
+        $this->app->halt(500, 'Rôle UTILISATEUR introuvable.');
+        return;
+    }
+        $userId = $this->userModel->create($name, $email, $password, $roleId, 1);
 
         $this->session->regenerate(true);
         $this->session->set('user_id', $userId);
         $this->session->set('code_role', 'UTILISATEUR');
         $this->session->set('success', 'Inscription réussie.');
 
-        Flight::redirect('/');
+        $this->app->redirect('/');
     }
 
     public function showLogin(): void
@@ -66,63 +84,47 @@ class AuthController
     }
 
     public function login(): void
-    {
-        $email = $_POST['email'] ?? '';
-        $password = $_POST['password'] ?? '';
+{
+    $data = $this->app->request()->data->getData();
 
-        $user = $this->userModel->findByEmailWithRole($email);
+    $email = $data['email'] ?? null;
+    $password = $data['password'] ?? null;
 
-        if (!$user || !password_verify($password, $user['mot_de_passe'])) {
-            Flight::render('auth/login', ['error' => 'Email ou mot de passe incorrect.']);
-            return;
-        }
-
-        if ((int) $user['actif'] !== 1) {
-            Flight::render('auth/login', ['error' => 'Ce compte est désactivé.']);
-            return;
-        }
-
-        $this->session->regenerate(true);
-        $this->session->set('user_id', $user['id_utilisateur']);
-        $this->session->set('code_role', $user['code_role']);
-        $this->session->set('success', 'Vous etes bien connecte');
-
-        if ($this->session->get('user_id')) {
-        $this->app->redirect('/');
+    if (!is_string($email) || !is_string($password)) {
+        $this->app->render('auth/login', [
+            'error' => 'Email ou mot de passe incorrect.',
+        ]);
         return;
-        }
-        // Flight::redirect('/');
     }
+
+    $email = strtolower(trim($email));
+    $user = $this->userModel->findByEmailWithRole($email);
+
+    if (
+        $user === null
+        || !is_string($user['mot_de_passe'] ?? null)
+        || !password_verify($password, $user['mot_de_passe'])
+        || (int) $user['actif'] !== 1
+    ) {
+        $this->app->render('auth/login', [
+            'error' => 'Email ou mot de passe incorrect.',
+            'old_email' => $email,
+        ]);
+        return;
+    }
+
+    $this->session->regenerate(true);
+    $this->session->set('user_id', $user['id_utilisateur']);
+    $this->session->set('code_role', $user['code_role']);
+    $this->session->set('success', 'Connexion réussie.');
+
+    $this->app->redirect('/');
+}
 
     public function logout(): void
-    {
-        
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(
-                session_name(),
-                '',
-                time() - 42000,
-                $params['path'],
-                $params['domain'],
-                $params['secure'],
-                $params['httponly']
-            );
-        }
+{
+    $this->session->clear();
+    $this->app->redirect('/login');
+}
 
-        $this->session->clear();
-        $this->app->redirect('/login');
-    }
-
-     public function showProfil($id): void
-    {
-        $params = ['id_utilisateur' => $id];
-        $user = $this->userModel->findById($id);
-        if ($client === null) {
-            $this->app->halt(404, 'Profil introuvable.');
-            return;
-        }
-        $this->app->render('auth/profil', ['user' => $user]);
-
-    }
 }
