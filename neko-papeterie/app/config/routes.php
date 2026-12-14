@@ -67,20 +67,22 @@ $manageAccess = static function (array $params) use ($app, $session, $db): bool 
         $router->post('/profil/nom', [ProfilController::class, 'updateName']);
         $router->post('/profil/email', [ProfilController::class, 'updateEmail']);
         $router->post('/profil/mot-de-passe', [ProfilController::class, 'changePassword']);
+
+        $router->get('/dashboard', [DashboardController::class, 'index']);
     }, [$readAccess]);
 
-    // Modifications : gestionnaires et administrateurs
-        $router->group('', function (Router $router) {
-            $router->get('/clients/archived', [ClientController::class, 'archived']);
-            $router->get('/clients/@id:[0-9]+/purge', [ClientController::class, 'confirmPurge']);
-            $router->post('/clients/@id:[0-9]+/purge', [ClientController::class, 'purge']);
-            $router->post('/clients/@id:[0-9]+/restore', [ClientController::class, 'restore']);
+    // // Modifications : gestionnaires et administrateurs
+    //     $router->group('', function (Router $router) {
+    //         $router->get('/clients/archived', [ClientController::class, 'archived']);
+    //         $router->get('/clients/@id:[0-9]+/purge', [ClientController::class, 'confirmPurge']);
+    //         $router->post('/clients/@id:[0-9]+/purge', [ClientController::class, 'purge']);
+    //         $router->post('/clients/@id:[0-9]+/restore', [ClientController::class, 'restore']);
 
-            $router->get('/articles/archived', [ArticleController::class, 'archived']);
-            $router->get('/articles/@id:[0-9]+/purge', [ArticleController::class, 'confirmPurge']);
-            $router->post('/articles/@id:[0-9]+/purge', [ArticleController::class, 'purge']);
-            $router->post('/articles/@id:[0-9]+/restore', [ArticleController::class, 'restore']);
-        }, [new RoleMiddleware(['ADMINISTRATEUR'], $app, $session, $db)]);
+    //         $router->get('/articles/archived', [ArticleController::class, 'archived']);
+    //         $router->get('/articles/@id:[0-9]+/purge', [ArticleController::class, 'confirmPurge']);
+    //         $router->post('/articles/@id:[0-9]+/purge', [ArticleController::class, 'purge']);
+    //         $router->post('/articles/@id:[0-9]+/restore', [ArticleController::class, 'restore']);
+    //     }, [new RoleMiddleware(['ADMINISTRATEUR'], $app, $session, $db)]);
 
         // Création, modification et archivage : gestionnaire ou administrateur
     $router->group('', function (Router $router) {
