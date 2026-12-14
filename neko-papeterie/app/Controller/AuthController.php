@@ -61,6 +61,7 @@ final class AuthController
         $this->session->regenerate(true);
         $this->session->set('user_id', $userId);
         $this->session->set('code_role', 'UTILISATEUR');
+        $this->session->set('success', 'Inscription réussie.');
         $this->app->redirect('/');
     }
 
@@ -117,13 +118,13 @@ final class AuthController
         $this->session->regenerate(true);
         $this->session->set('user_id', $user['id_utilisateur']);
         $this->session->set('code_role', $user['code_role']);
+        $this->session->set('success', 'Vous etes bien connecte');
         $this->app->redirect('/');
     }
 
     public function logout(): void
     {
-        $_SESSION = [];
-
+        
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
             $sessionName = session_name();
@@ -140,9 +141,10 @@ final class AuthController
             }
         }
 
-        session_destroy();
+        $this->session->clear();
         $this->app->redirect('/login');
     }
+
 
     /**
      * @param array{nom_complet: string, email: string} $values

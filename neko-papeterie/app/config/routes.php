@@ -14,6 +14,7 @@ use App\Controller\DashboardController;
 use App\Controller\HelloController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Controller\ProfilController;
 use App\Middleware\RoleMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
@@ -28,6 +29,7 @@ $router->group('', function (Router $router) use ($config, $app, $session, $db) 
     $router->get('/register', [AuthController::class, 'showRegister']);
     $router->post('/register', [AuthController::class, 'register']);
     $router->post('/logout', [AuthController::class, 'logout']);
+    $router->get('auth/profil',[AuthController::class,'showProfil']);
 
     if (DatabaseFactory::isEnabled($config)) {
         // Consultation : tout utilisateur connecté
@@ -41,6 +43,12 @@ $router->group('', function (Router $router) use ($config, $app, $session, $db) 
 
             $router->get('/articles', [ArticleController::class, 'index']);
             $router->get('/articles/@id:[0-9]+', [ArticleController::class, 'show']);
+
+            $router->get('/profil', [ProfilController::class, 'show']);
+            $router->get('/profil/update', [ProfilController::class, 'update']);
+            $router->post('/profil/nom', [ProfilController::class, 'updateName']);
+            $router->post('/profil/email', [ProfilController::class, 'updateEmail']);
+            $router->post('/profil/mot-de-passe', [ProfilController::class, 'changePassword']);
         }, [new RoleMiddleware(['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'], $app, $session, $db)]);
 
         // Création, modification et suppression : gestionnaire ou administrateur

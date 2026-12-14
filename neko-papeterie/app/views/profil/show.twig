@@ -1,0 +1,13 @@
+{% extends "layout.twig" %}
+
+{% block title %}Mon profil{% endblock %}
+
+{% block body %}
+    <h1>Mon profil</h1>
+
+    <section class="card">
+        <p><strong>Nom complet :</strong> {{ profil.nom_complet }}   <a href="{{ base_url }}profil/update">Modifier</a></p>
+        <p><strong>Adresse e-mail :</strong> {{ profil.email }}</p>
+        <p><strong>Rôle :</strong> {{ profil.code_role }}</p>
+    </section>
+{% endblock %}

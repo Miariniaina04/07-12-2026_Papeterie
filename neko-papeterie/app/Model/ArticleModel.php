@@ -18,12 +18,7 @@ final class ArticleModel
         'type' => 'a.est_pack',
     ];
 
-    private SimplePdo $db;
-
-    public function __construct(SimplePdo $db)
-    {
-        $this->db = $db;
-    }
+    public function __construct(private SimplePdo $db) {}
 
     /**
      * @param array{q: string, categorie: string} $filters

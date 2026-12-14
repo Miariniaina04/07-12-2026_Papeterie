@@ -148,3 +148,10 @@ $app->registerContainerHandler(function ($class, $params) use ($container) {
 $app->map('make', function ($class, $params = []) use ($container) {
     return $container->create($class, $params);
 });
+
+$twig->addFunction(new \Twig\TwigFunction('flash', function (string $key) use ($session) {
+    $message = $session->get($key);
+    $session->delete($key);
+
+    return $message;
+}));
