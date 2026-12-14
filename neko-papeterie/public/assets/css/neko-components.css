@@ -1,0 +1,263 @@
+/* ==========================================================================
+   Neko Papeterie : composants (étape 3)
+   Ordre de chargement : neko.css → neko-layout.css → neko-components.css
+   Sections : 1 Utilitaires · 2 Boutons · 3 Champs · 4 Badges · 5 KPI ·
+              6 Tableau · 7 Pagination · 8 Alertes · 9 Confirmation · 10 Charte
+   ========================================================================== */
+
+:root {
+    /* Décision à confirmer (voir étape 1) : blanc sur #ac6641 = 4,44:1.
+       Pour passer en AA strict, remplacer par var(--neko-primary-strong). */
+    --neko-btn-primary-bg:       var(--neko-primary);
+    --neko-btn-primary-bg-hover: var(--neko-primary-strong);
+    --neko-danger-strong:        #8a2f23;
+}
+
+/* ---------- 1. Utilitaires ---------- */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ---------- 2. Boutons ---------- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--neko-space-2);
+    min-height: var(--neko-tap-min);
+    padding: 0 var(--neko-space-4);
+    border: 1px solid transparent;
+    border-radius: var(--neko-radius-sm);
+    font: inherit;
+    font-weight: var(--neko-weight-bold);
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+.btn-primary   { background: var(--neko-btn-primary-bg); border-color: var(--neko-btn-primary-bg); color: var(--neko-on-primary); }
+.btn-primary:hover   { background: var(--neko-btn-primary-bg-hover); border-color: var(--neko-btn-primary-bg-hover); color: var(--neko-on-primary); }
+.btn-secondary { background: var(--neko-white); border-color: var(--neko-border-strong); color: var(--neko-brown); }
+.btn-secondary:hover { background: var(--neko-soft-bg); border-color: var(--neko-brown); color: var(--neko-brown); }
+.btn-danger    { background: var(--neko-danger); border-color: var(--neko-danger); color: var(--neko-white); }
+.btn-danger:hover    { background: var(--neko-danger-strong); border-color: var(--neko-danger-strong); color: var(--neko-white); }
+.btn-sm    { min-height: 36px; padding: 0 var(--neko-space-3); font-size: var(--neko-text-sm); }
+.btn-block { display: flex; width: 100%; }
+.btn:disabled,
+.btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+/* ---------- 3. Champs de formulaire ---------- */
+.field { display: grid; gap: var(--neko-space-1); margin-bottom: var(--neko-space-4); }
+.field-label { font-size: var(--neko-text-sm); font-weight: var(--neko-weight-bold); color: var(--neko-brown); }
+.field-required { color: var(--neko-danger); }
+.field-hint { margin: 0; font-size: var(--neko-text-sm); color: var(--neko-text-muted); }
+.field-control { width: 100%; }
+.field-control:focus-visible { border-color: var(--neko-primary-strong); }
+.field.has-error .field-control { border-color: var(--neko-danger); box-shadow: inset 0 0 0 1px var(--neko-danger); }
+.field-error { margin: 0; font-size: var(--neko-text-sm); font-weight: var(--neko-weight-medium); color: var(--neko-danger); }
+
+/* ---------- 4. Badges de statut ---------- */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--neko-space-1);
+    padding: 2px var(--neko-space-3);
+    border-radius: var(--neko-radius-pill);
+    font-size: var(--neko-text-xs);
+    font-weight: var(--neko-weight-bold);
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.badge-success { background: var(--neko-success-bg); color: var(--neko-success); }
+.badge-warning { background: var(--neko-warning-bg); color: var(--neko-warning); }
+.badge-danger  { background: var(--neko-danger-bg);  color: var(--neko-danger); }
+.badge-info    { background: var(--neko-info-bg);    color: var(--neko-info); }
+.badge-neutral { background: var(--neko-soft-bg);    color: var(--neko-text-muted); }
+
+/* ---------- 5. Cartes d'indicateurs (KPI) ---------- */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--neko-space-4); margin-bottom: var(--neko-space-5); }
+.kpi {
+    padding: var(--neko-space-5);
+    background: var(--neko-surface);
+    border: var(--neko-border-width) solid var(--neko-border);
+    border-radius: var(--neko-radius-lg);
+    box-shadow: var(--neko-shadow-sm);
+}
+.kpi p { margin: 0; }
+.kpi-label { font-size: var(--neko-text-sm); color: var(--neko-text-muted); }
+.kpi .kpi-value { margin-top: var(--neko-space-2); font-size: var(--neko-text-2xl); font-weight: var(--neko-weight-bold); line-height: var(--neko-leading-tight); color: var(--neko-ink); }
+.kpi-unit { font-size: var(--neko-text-sm); font-weight: var(--neko-weight-regular); color: var(--neko-text-muted); }
+.kpi .kpi-note { margin-top: var(--neko-space-1); font-size: var(--neko-text-xs); font-weight: var(--neko-weight-medium); }
+.kpi-note-neutral { color: var(--neko-text-muted); }
+.kpi-note-success { color: var(--neko-success); }
+.kpi-note-warning { color: var(--neko-warning); }
+.kpi-note-danger  { color: var(--neko-danger); }
+
+/* ---------- 6. Tableau (devient des cartes sur téléphone) ----------
+   Chaque <td> doit porter data-label="Nom de la colonne" pour la version mobile. */
+.table-card {
+    padding: var(--neko-space-4);
+    background: var(--neko-surface);
+    border: var(--neko-border-width) solid var(--neko-border);
+    border-radius: var(--neko-radius-lg);
+    box-shadow: var(--neko-shadow-sm);
+}
+.data-table { width: 100%; border-collapse: collapse; text-align: left; }
+.data-table th {
+    padding: var(--neko-space-3);
+    border-bottom: 1px solid var(--neko-border);
+    font-size: var(--neko-text-sm);
+    font-weight: var(--neko-weight-medium);
+    color: var(--neko-text-muted);
+}
+.data-table td { padding: var(--neko-space-4) var(--neko-space-3); border-bottom: 1px solid var(--neko-border); vertical-align: middle; }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr:hover { background: var(--neko-bg); }
+.data-table .cell-strong { font-weight: var(--neko-weight-bold); }
+.data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.link-action { display: inline-flex; align-items: center; gap: var(--neko-space-1); font-weight: var(--neko-weight-bold); text-decoration: none; white-space: nowrap; }
+.link-action:hover { text-decoration: underline; }
+
+@media (max-width: 639px) {
+    .data-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
+    .data-table,
+    .data-table tbody,
+    .data-table tr,
+    .data-table td { display: block; width: 100%; }
+    .data-table tr {
+        margin-bottom: var(--neko-space-3);
+        padding: var(--neko-space-2) var(--neko-space-4);
+        background: var(--neko-surface);
+        border: 1px solid var(--neko-border);
+        border-radius: var(--neko-radius-md);
+    }
+    .data-table tbody tr:hover { background: var(--neko-surface); }
+    .data-table td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--neko-space-4);
+        padding: var(--neko-space-2) 0;
+        border: 0;
+        text-align: right;
+    }
+    .data-table td[data-label]::before {
+        content: attr(data-label);
+        flex: none;
+        font-size: var(--neko-text-sm);
+        font-weight: var(--neko-weight-regular);
+        color: var(--neko-text-muted);
+        text-align: left;
+    }
+    .data-table .num { text-align: right; }
+    .data-table td.cell-actions { justify-content: flex-end; padding-top: var(--neko-space-3); border-top: 1px solid var(--neko-border); }
+    .data-table .link-action { display: inline-flex; align-items: center; min-height: var(--neko-tap-min); }
+    .btn-sm { min-height: var(--neko-tap-min); }
+}
+
+/* ---------- 7. Pagination ---------- */
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--neko-space-3); margin-top: var(--neko-space-4); }
+.pagination-pages { display: flex; gap: var(--neko-space-1); margin: 0; padding: 0; list-style: none; }
+.pagination-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--neko-space-1);
+    min-width: var(--neko-tap-min);
+    min-height: var(--neko-tap-min);
+    padding: 0 var(--neko-space-3);
+    background: var(--neko-white);
+    border: 1px solid var(--neko-border);
+    border-radius: var(--neko-radius-sm);
+    color: var(--neko-brown);
+    font-size: var(--neko-text-sm);
+    text-decoration: none;
+}
+a.pagination-link:hover { background: var(--neko-soft-bg); }
+.pagination-link.is-current { background: var(--neko-brown); border-color: var(--neko-brown); color: var(--neko-white); font-weight: var(--neko-weight-bold); }
+.pagination-link.is-disabled { color: var(--neko-text-muted); background: var(--neko-bg); opacity: 0.7; }
+.pagination-gap { display: flex; align-items: center; padding: 0 var(--neko-space-1); color: var(--neko-text-muted); }
+.pagination-summary { flex-basis: 100%; margin: 0; text-align: center; font-size: var(--neko-text-sm); color: var(--neko-text-muted); }
+
+@media (max-width: 639px) {
+    /* Téléphone : numéros sur une ligne, puis Précédent / Suivant côte à côte */
+    .pagination { gap: var(--neko-space-2); }
+    .pagination-pages { order: 1; flex-basis: 100%; justify-content: center; }
+    .pagination-prev { order: 2; flex: 1; }
+    .pagination-next { order: 3; flex: 1; }
+    .pagination-summary { order: 4; }
+}
+
+/* ---------- 8. Alertes (.flash = messages du layout) ---------- */
+.alert,
+.flash {
+    margin: 0 0 var(--neko-space-4);
+    padding: var(--neko-space-3) var(--neko-space-4);
+    border: 1px solid currentColor;
+    border-left-width: 4px;
+    border-radius: var(--neko-radius-md);
+    font-size: var(--neko-text-sm);
+}
+.alert strong,
+.flash strong { margin-right: var(--neko-space-1); }
+.alert-success, .flash-success { background: var(--neko-success-bg); color: var(--neko-success); }
+.alert-danger,  .flash-error   { background: var(--neko-danger-bg);  color: var(--neko-danger); }
+.alert-warning { background: var(--neko-warning-bg); color: var(--neko-warning); }
+.alert-info    { background: var(--neko-info-bg);    color: var(--neko-info); }
+
+/* ---------- 9. Confirmation d'une action sensible ---------- */
+.confirm {
+    max-width: 560px;
+    margin: var(--neko-space-6) auto;
+    padding: var(--neko-space-5);
+    background: var(--neko-surface);
+    border: 1px solid var(--neko-border);
+    border-top: 4px solid var(--neko-danger);
+    border-radius: var(--neko-radius-lg);
+    box-shadow: var(--neko-shadow-md);
+}
+.confirm-primary { border-top-color: var(--neko-primary); }
+.confirm-title { margin: 0 0 var(--neko-space-3); font-size: var(--neko-text-xl); }
+.confirm-item { margin: 0 0 var(--neko-space-4); padding: var(--neko-space-3); background: var(--neko-soft-bg); border-radius: var(--neko-radius-sm); font-weight: var(--neko-weight-bold); }
+.confirm-body { margin-bottom: var(--neko-space-5); }
+.confirm-body p { margin: 0 0 var(--neko-space-2); }
+.confirm-actions { display: flex; justify-content: flex-end; gap: var(--neko-space-3); margin: 0; }
+
+@media (max-width: 639px) {
+    .confirm { max-width: none; margin: var(--neko-space-4) 0; padding: var(--neko-space-4); border-radius: var(--neko-radius-md); }
+    .confirm-actions { flex-direction: column-reverse; }
+    .confirm-actions .btn { width: 100%; }
+}
+
+/* ---------- 10. Page de charte (mini-charte du projet) ---------- */
+.charte-section { margin-bottom: var(--neko-space-6); }
+.charte-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--neko-space-3); }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--neko-space-3); }
+.swatch { overflow: hidden; background: var(--neko-surface); border: 1px solid var(--neko-border); border-radius: var(--neko-radius-md); font-size: var(--neko-text-sm); }
+.swatch-color { height: 56px; border-bottom: 1px solid var(--neko-border); }
+.swatch-info { display: grid; gap: 2px; padding: var(--neko-space-2) var(--neko-space-3); }
+.sw-ink { background: var(--neko-ink); }
+.sw-brown { background: var(--neko-brown); }
+.sw-primary { background: var(--neko-primary); }
+.sw-soft { background: var(--neko-soft); }
+.sw-white { background: var(--neko-white); }
+.sw-bg { background: var(--neko-bg); }
+.sw-primary-strong { background: var(--neko-primary-strong); }
+.sw-muted { background: var(--neko-text-muted); }
+.sw-success { background: var(--neko-success); }
+.sw-danger { background: var(--neko-danger); }
+.sw-warning { background: var(--neko-warning); }

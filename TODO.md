@@ -110,14 +110,16 @@ Je regarde la structure de votre projet pour adapter le topo.
 
 | Composant | Fait |
 |---|---|
-| Boutons (principal, secondaire, danger) | [ ] |
-| Champs de formulaire avec libellé et erreur sous le champ | [ ] |
-| Badges de statut (avec texte) | [ ] |
-| Cartes d'indicateurs (KPI) | [ ] |
-| Tableau qui devient cartes sur téléphone | [ ] |
-| Pagination | [ ] |
-| Alertes (succès, erreur, info) | [ ] |
-| Dialogue de confirmation | [ ] |
+| Boutons (principal, secondaire, danger) | [x] |
+| Champs de formulaire avec libellé et erreur sous le champ | [x] |
+| Badges de statut (avec texte) | [x] |
+| Cartes d'indicateurs (KPI) | [x] |
+| Tableau qui devient cartes sur téléphone | [x] |
+| Pagination | [x] |
+| Alertes (succès, erreur, info) | [x] |
+| Dialogue de confirmation | [x] |
+- [ ] Vérifier les statuts réels et le seuil de stock (point 1 et 2)
+- [ ] Page de charte : décider si on ajoute une route `/charte` (réservée au développement)
 
 Chaque composant sera un petit fichier Twig appelé par les pages (`{% include %}` ou macros), pour ne pas recopier le HTML partout.
 

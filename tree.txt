@@ -2,6 +2,7 @@ neko-papeterie/
 ├── AGENTS.md
 ├── app
 │   ├── cache
+│   │   ├── .gitkeep
 │   │   └── twig
 │   ├── commands
 │   │   ├── AGENTS.md
@@ -25,6 +26,7 @@ neko-papeterie/
 │   │   ├── PostController.php
 │   │   └── ProfilController.php
 │   ├── log
+│   │   └── .gitkeep
 │   ├── Middleware
 │   │   ├── AGENTS.md
 │   │   ├── RoleMiddleware.php
@@ -78,6 +80,9 @@ neko-papeterie/
 ├── composer.lock
 ├── database.sqlite
 ├── docker-compose.yml
+├── .env
+├── .env.example
+├── .gitignore
 ├── LICENSE
 ├── migrations
 │   ├── 20240803000000_create_posts.mysql.sql
@@ -90,9 +95,17 @@ neko-papeterie/
 ├── phpstan.neon.dist
 ├── phpunit.xml.dist
 ├── public
+│   ├── assets
+│   │   └── css
+│   │       ├── default-flight-css.css
+│   │       ├── neko-components.css
+│   │       ├── neko.css
+│   │       └── neko-layout.css
+│   ├── .htaccess
 │   └── index.php
 ├── README.md
 ├── runway
+├── .runway-config.json
 ├── SECURITY.md
 ├── tests
 │   ├── AGENTS.md
@@ -175,6 +188,7 @@ neko-papeterie/
     │       │   └── en
     │       │       ├── index.rst
     │       │       └── sidebar.rst
+    │       ├── .doctrine-project.json
     │       ├── LICENSE
     │       ├── psalm.xml
     │       ├── README.md
@@ -191,6 +205,7 @@ neko-papeterie/
     │   ├── active-record
     │   │   ├── AGENTS.md
     │   │   ├── composer.json
+    │   │   ├── .gitignore
     │   │   ├── LICENSE
     │   │   ├── phpcs.xml
     │   │   ├── phpunit.xml
@@ -264,6 +279,7 @@ neko-papeterie/
     │   │   └── SECURITY.md
     │   ├── runway
     │   │   ├── composer.json
+    │   │   ├── .gitignore
     │   │   ├── LICENSE
     │   │   ├── phpcs.xml
     │   │   ├── phpstan.neon
@@ -272,14 +288,17 @@ neko-papeterie/
     │   │   ├── runway
     │   │   ├── scripts
     │   │   │   └── setup.php
-    │   │   └── src
-    │   │       └── commands
-    │   │           ├── AbstractBaseCommand.php
-    │   │           ├── ConfigGetCommand.php
-    │   │           ├── ConfigMigrateCommand.php
-    │   │           └── ConfigSetCommand.php
+    │   │   ├── src
+    │   │   │   └── commands
+    │   │   │       ├── AbstractBaseCommand.php
+    │   │   │       ├── ConfigGetCommand.php
+    │   │   │       ├── ConfigMigrateCommand.php
+    │   │   │       └── ConfigSetCommand.php
+    │   │   └── .vscode
+    │   │       └── settings.json
     │   ├── session
     │   │   ├── composer.json
+    │   │   ├── .gitignore
     │   │   ├── LICENSE
     │   │   ├── phpcs.xml
     │   │   ├── phpunit.xml
@@ -296,6 +315,7 @@ neko-papeterie/
     │       ├── flight-request.png
     │       ├── flight-tracy-bar.png
     │       ├── flight-var-data.png
+    │       ├── .gitignore
     │       ├── phpunit.xml.dist
     │       ├── README.md
     │       ├── src
@@ -321,6 +341,7 @@ neko-papeterie/
     │       ├── Dice.php
     │       ├── Extra
     │       │   └── RuleValidator.php
+    │       ├── .gitignore
     │       ├── Loader
     │       │   └── Xml.php
     │       ├── phpunit.xml
@@ -440,6 +461,7 @@ neko-papeterie/
     │   └── utils
     │       ├── composer.json
     │       ├── license.md
+    │       ├── .phpstorm.meta.php
     │       ├── readme.md
     │       └── src
     │           ├── compatibility.php
@@ -783,8 +805,13 @@ neko-papeterie/
     │   │   ├── CHANGELOG.md
     │   │   ├── composer.json
     │   │   ├── composer.lock
+    │   │   ├── .github
+    │   │   │   ├── FUNDING.yml
+    │   │   │   └── workflows
+    │   │   │       └── ci.yml
     │   │   ├── LICENSE
     │   │   ├── manifest.xsd
+    │   │   ├── .php-cs-fixer.dist.php
     │   │   ├── README.md
     │   │   ├── src
     │   │   │   ├── exceptions
@@ -1014,6 +1041,9 @@ neko-papeterie/
     │   │   ├── ChangeLog.md
     │   │   ├── composer.json
     │   │   ├── LICENSE
+    │   │   ├── .psalm
+    │   │   │   ├── baseline.xml
+    │   │   │   └── config.xml
     │   │   ├── README.md
     │   │   └── src
     │   │       ├── Facade.php
@@ -1034,6 +1064,9 @@ neko-papeterie/
     │   │   ├── ChangeLog.md
     │   │   ├── composer.json
     │   │   ├── LICENSE
+    │   │   ├── .psalm
+    │   │   │   ├── baseline.xml
+    │   │   │   └── config.xml
     │   │   ├── README.md
     │   │   └── src
     │   │       ├── exceptions
@@ -1045,6 +1078,9 @@ neko-papeterie/
     │   │   ├── ChangeLog.md
     │   │   ├── composer.json
     │   │   ├── LICENSE
+    │   │   ├── .psalm
+    │   │   │   ├── baseline.xml
+    │   │   │   └── config.xml
     │   │   ├── README.md
     │   │   └── src
     │   │       ├── Duration.php
@@ -1506,6 +1542,9 @@ neko-papeterie/
     │   │   ├── ChangeLog.md
     │   │   ├── composer.json
     │   │   ├── LICENSE
+    │   │   ├── .psalm
+    │   │   │   ├── baseline.xml
+    │   │   │   └── config.xml
     │   │   ├── README.md
     │   │   └── src
     │   │       ├── ClassMethodUnit.php
@@ -1559,6 +1598,9 @@ neko-papeterie/
     │   │   ├── ChangeLog.md
     │   │   ├── composer.json
     │   │   ├── LICENSE
+    │   │   ├── .psalm
+    │   │   │   ├── baseline.xml
+    │   │   │   └── config.xml
     │   │   ├── README.md
     │   │   └── src
     │   │       ├── Calculator.php
@@ -1629,6 +1671,9 @@ neko-papeterie/
     │   │   ├── ChangeLog.md
     │   │   ├── composer.json
     │   │   ├── LICENSE
+    │   │   ├── .psalm
+    │   │   │   ├── baseline.xml
+    │   │   │   └── config.xml
     │   │   ├── README.md
     │   │   └── src
     │   │       ├── Counter.php
@@ -1644,6 +1689,9 @@ neko-papeterie/
     │   │   ├── composer.json
     │   │   ├── LICENSE
     │   │   ├── phpunit.xml
+    │   │   ├── .psalm
+    │   │   │   ├── baseline.xml
+    │   │   │   └── config.xml
     │   │   ├── README.md
     │   │   └── src
     │   │       ├── Enumerator.php
@@ -1653,6 +1701,9 @@ neko-papeterie/
     │   │   ├── ChangeLog.md
     │   │   ├── composer.json
     │   │   ├── LICENSE
+    │   │   ├── .psalm
+    │   │   │   ├── baseline.xml
+    │   │   │   └── config.xml
     │   │   ├── README.md
     │   │   └── src
     │   │       ├── Exception.php
@@ -1709,6 +1760,8 @@ neko-papeterie/
     │   └── version
     │       ├── ChangeLog.md
     │       ├── composer.json
+    │       ├── .gitattributes
+    │       ├── .gitignore
     │       ├── LICENSE
     │       ├── README.md
     │       └── src
@@ -1784,6 +1837,7 @@ neko-papeterie/
     │       ├── license.md
     │       ├── package.json
     │       ├── phpstan-stubs.php
+    │       ├── .phpstorm.meta.php
     │       ├── readme.md
     │       ├── src
     │       │   ├── Bridges
@@ -2209,4 +2263,4 @@ neko-papeterie/
                     ├── ReflectionCallable.php
                     └── TemplateDirIterator.php
 
-342 directories, 1868 files
+355 directories, 1909 files

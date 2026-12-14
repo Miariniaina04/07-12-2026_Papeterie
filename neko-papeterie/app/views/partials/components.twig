@@ -1,0 +1,161 @@
+{#
+    Composants Neko Papeterie (étape 3)
+
+    Utilisation, en haut d'une vue :
+        {% import 'partials/components.twig' as ui %}
+
+    Exemples :
+        {{ ui.button('Enregistrer') }}
+        {{ ui.button('Nouvelle commande', 'primary', {'href': base_url ~ 'commandes/new'}) }}
+        {{ ui.field('nom', 'Nom', {'value': old.nom, 'error': errors.nom, 'required': true}) }}
+        {{ ui.order_status(commande.statut) }}
+        {{ ui.kpi('Chiffre d\'affaires', '1 245 000', '+12,5 % ce mois', 'success', 'Ar') }}
+        {{ ui.pagination(page, pages, base_url ~ 'commandes', {'q': q, 'statut': statut}) }}
+        {{ ui.alert('danger', 'Le stock est insuffisant.') }}
+        {% set explication %}<p>Les références existantes sont conservées.</p>{% endset %}
+        {{ ui.confirm('Archiver cet article ?', article.libelle, base_url ~ 'articles/' ~ article.id ~ '/delete', 'Archiver', base_url ~ 'articles/' ~ article.id, 'danger', explication) }}
+#}
+
+{# ---------- Utilitaire : attributs HTML (true = attribut seul, false/null = omis) ---------- #}
+{% macro attrs(list) %}{% for name, value in list %}{% if value is same as(true) %} {{ name }}{% elseif value is not same as(false) and value is not null %} {{ name }}="{{ value }}"{% endif %}{% endfor %}{% endmacro %}
+
+{# ---------- Boutons : tone = primary | secondary | danger ---------- #}
+{% macro button(label, tone = 'primary', opts = {}) %}
+    {% import _self as m %}
+    {% set o = {'type': 'button', 'href': null, 'size': null, 'block': false, 'attrs': {}}|merge(opts) %}
+    {% set cls = 'btn btn-' ~ tone ~ (o.size == 'sm' ? ' btn-sm' : '') ~ (o.block ? ' btn-block' : '') %}
+    {% if o.href %}
+        <a class="{{ cls }}" href="{{ o.href }}"{{ m.attrs(o.attrs) }}>{{ label }}</a>
+    {% else %}
+        <button class="{{ cls }}" type="{{ o.type }}"{{ m.attrs(o.attrs) }}>{{ label }}</button>
+    {% endif %}
+{% endmacro %}
+
+{# ---------- Champ de formulaire : libellé visible, aide, erreur reliée au champ ----------
+     opts : type, name, value, error, hint, required, autocomplete, inputmode, min, step, rows,
+            kind ('input' par défaut ou 'textarea') #}
+{% macro field(id, label, opts = {}) %}
+    {% import _self as m %}
+    {% set o = {'type': 'text', 'name': id, 'value': '', 'error': '', 'hint': '', 'required': false,
+                'kind': 'input', 'autocomplete': null, 'inputmode': null, 'min': null, 'step': null, 'rows': 4}|merge(opts) %}
+    {% set describedby = ((o.hint ? id ~ '-hint ' : '') ~ (o.error ? id ~ '-error' : ''))|trim %}
+    <div class="field{{ o.error ? ' has-error' : '' }}">
+        <label class="field-label" for="{{ id }}">{{ label }}{% if o.required %}<span class="field-required" aria-hidden="true"> *</span><span class="visually-hidden"> (obligatoire)</span>{% endif %}</label>
+        {% if o.hint %}<p class="field-hint" id="{{ id }}-hint">{{ o.hint }}</p>{% endif %}
+        {% if o.kind == 'textarea' %}
+            <textarea class="field-control" id="{{ id }}" name="{{ o.name }}" rows="{{ o.rows }}"{{ m.attrs({'required': o.required, 'aria-invalid': o.error ? 'true' : null, 'aria-describedby': describedby ?: null}) }}>{{ o.value }}</textarea>
+        {% else %}
+            <input class="field-control" id="{{ id }}" name="{{ o.name }}" type="{{ o.type }}" value="{{ o.value }}"{{ m.attrs({'required': o.required, 'autocomplete': o.autocomplete, 'inputmode': o.inputmode, 'min': o.min, 'step': o.step, 'aria-invalid': o.error ? 'true' : null, 'aria-describedby': describedby ?: null}) }}>
+        {% endif %}
+        {% if o.error %}<p class="field-error" id="{{ id }}-error"><span aria-hidden="true">⚠</span> {{ o.error }}</p>{% endif %}
+    </div>
+{% endmacro %}
+
+{# ---------- Liste déroulante : options = {valeur: 'Libellé'} ---------- #}
+{% macro select(id, label, options, opts = {}) %}
+    {% import _self as m %}
+    {% set o = {'name': id, 'selected': '', 'error': '', 'hint': '', 'required': false, 'placeholder': null}|merge(opts) %}
+    {% set describedby = ((o.hint ? id ~ '-hint ' : '') ~ (o.error ? id ~ '-error' : ''))|trim %}
+    <div class="field{{ o.error ? ' has-error' : '' }}">
+        <label class="field-label" for="{{ id }}">{{ label }}{% if o.required %}<span class="field-required" aria-hidden="true"> *</span><span class="visually-hidden"> (obligatoire)</span>{% endif %}</label>
+        {% if o.hint %}<p class="field-hint" id="{{ id }}-hint">{{ o.hint }}</p>{% endif %}
+        <select class="field-control" id="{{ id }}" name="{{ o.name }}"{{ m.attrs({'required': o.required, 'aria-invalid': o.error ? 'true' : null, 'aria-describedby': describedby ?: null}) }}>
+            {% if o.placeholder %}<option value="">{{ o.placeholder }}</option>{% endif %}
+            {% for value, text in options %}
+                <option value="{{ value }}"{{ ((value ~ '') == (o.selected ~ '')) ? ' selected' : '' }}>{{ text }}</option>
+            {% endfor %}
+        </select>
+        {% if o.error %}<p class="field-error" id="{{ id }}-error"><span aria-hidden="true">⚠</span> {{ o.error }}</p>{% endif %}
+    </div>
+{% endmacro %}
+
+{# ---------- Badge : tone = success | warning | danger | info | neutral (toujours un texte + un symbole) ---------- #}
+{% macro badge(label, tone = 'neutral') %}
+    {% set icons = {'success': '✓', 'warning': '○', 'danger': '!', 'info': '●', 'neutral': '•'} %}
+    <span class="badge badge-{{ tone }}"><span aria-hidden="true">{{ icons[tone]|default('•') }}</span> {{ label }}</span>
+{% endmacro %}
+
+{# Statut d'une commande. Les libellés reconnus sont ceux de la maquette ; à adapter aux valeurs réelles de la base. #}
+{% macro order_status(status) %}
+    {% import _self as m %}
+    {% set clean = status|default('')|lower|replace({'_': ' '})|trim %}
+    {% set key = clean|replace({'é': 'e', 'è': 'e'}) %}
+    {% set tones = {'en attente': 'warning', 'en cours': 'info', 'terminee': 'success', 'livree': 'success', 'annulee': 'danger'} %}
+    {{ m.badge(clean|capitalize, tones[key]|default('neutral')) }}
+{% endmacro %}
+
+{# Statut de stock : seuil d'alerte par défaut = 5 (à remplacer par la règle réelle du projet). #}
+{% macro stock_status(stock, threshold = 5) %}
+    {% import _self as m %}
+    {% if stock <= 0 %}
+        {{ m.badge('Rupture', 'danger') }}
+    {% elseif stock <= threshold %}
+        {{ m.badge('Stock bas', 'danger') }}
+    {% else %}
+        {{ m.badge('Disponible', 'success') }}
+    {% endif %}
+{% endmacro %}
+
+{# ---------- Carte d'indicateur (KPI) : tone = success | warning | danger | neutral ---------- #}
+{% macro kpi(label, value, note = '', tone = 'neutral', unit = '') %}
+    <article class="kpi">
+        <p class="kpi-label">{{ label }}</p>
+        <p class="kpi-value">{{ value }}{% if unit %}<span class="kpi-unit"> {{ unit }}</span>{% endif %}</p>
+        {% if note %}<p class="kpi-note kpi-note-{{ tone }}">{{ note }}</p>{% endif %}
+    </article>
+{% endmacro %}
+
+{# ---------- Alerte : tone = success | danger | warning | info ---------- #}
+{% macro alert(tone, message, title = '') %}
+    {% set titles = {'success': 'Succès', 'danger': 'Erreur', 'warning': 'Attention', 'info': 'Information'} %}
+    <div class="alert alert-{{ tone }}" role="{{ tone == 'danger' ? 'alert' : 'status' }}"><strong>{{ title ?: titles[tone]|default('') }} :</strong> {{ message }}</div>
+{% endmacro %}
+
+{# ---------- Pagination : path = adresse de la liste, query = critères à conserver (sans « page ») ---------- #}
+{% macro pagination(current, total, path, query = {}) %}
+    {% if total > 1 %}
+        <nav class="pagination" aria-label="Pagination">
+            {% if current > 1 %}
+                <a class="pagination-link pagination-prev" rel="prev" href="{{ path }}?{{ query|merge({'page': current - 1})|url_encode }}"><span aria-hidden="true">‹</span> Précédent</a>
+            {% else %}
+                <span class="pagination-link pagination-prev is-disabled" aria-disabled="true"><span aria-hidden="true">‹</span> Précédent</span>
+            {% endif %}
+            <ol class="pagination-pages">
+                {% for n in 1..total %}
+                    {% if n == 1 or n == total or (n - current)|abs <= 1 or ((n - current)|abs == 2 and (n == 2 or n == total - 1)) %}
+                        <li>
+                            {% if n == current %}
+                                <span class="pagination-link is-current" aria-current="page"><span class="visually-hidden">Page </span>{{ n }}</span>
+                            {% else %}
+                                <a class="pagination-link" href="{{ path }}?{{ query|merge({'page': n})|url_encode }}"><span class="visually-hidden">Page </span>{{ n }}</a>
+                            {% endif %}
+                        </li>
+                    {% elseif (n - current)|abs == 2 %}
+                        <li class="pagination-gap" aria-hidden="true">…</li>
+                    {% endif %}
+                {% endfor %}
+            </ol>
+            {% if current < total %}
+                <a class="pagination-link pagination-next" rel="next" href="{{ path }}?{{ query|merge({'page': current + 1})|url_encode }}">Suivant <span aria-hidden="true">›</span></a>
+            {% else %}
+                <span class="pagination-link pagination-next is-disabled" aria-disabled="true">Suivant <span aria-hidden="true">›</span></span>
+            {% endif %}
+            <p class="pagination-summary">Page {{ current }} sur {{ total }}</p>
+        </nav>
+    {% endif %}
+{% endmacro %}
+
+{# ---------- Confirmation d'une action sensible (page de confirmation distincte, sans JavaScript) ----------
+     Le texte d'explication se prépare avec {% set explication %}...{% endset %} puis se passe en dernier argument.
+     tone = danger (archivage, purge) ou primary #}
+{% macro confirm(title, item, action, confirm_label, cancel_href, tone = 'danger', body = '') %}
+    <section class="confirm confirm-{{ tone }}" aria-labelledby="confirm-title">
+        <h1 class="confirm-title" id="confirm-title">{{ title }}</h1>
+        {% if item %}<p class="confirm-item">{{ item }}</p>{% endif %}
+        <div class="confirm-body">{{ body }}</div>
+        <form class="confirm-actions" method="post" action="{{ action }}">
+            <a class="btn btn-secondary" href="{{ cancel_href }}">Annuler</a>
+            <button class="btn btn-{{ tone }}" type="submit">{{ confirm_label }}</button>
+        </form>
+    </section>
+{% endmacro %}
