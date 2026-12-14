@@ -109,6 +109,7 @@ if (PHP_SAPI === 'cli') {
 }
 $session = new Session($sessionOptions);
 $twig->addGlobal('is_authenticated', $session->get('user_id') !== null);
+$twig->addGlobal('is_admin', $session->get('code_role') === 'ADMINISTRATEUR');
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)

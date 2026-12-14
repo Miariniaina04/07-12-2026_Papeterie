@@ -34,7 +34,8 @@ class ArticleControllerTest extends TestCase
                 libelle TEXT NOT NULL UNIQUE,
                 prix_ariary INTEGER NOT NULL CHECK (prix_ariary >= 0),
                 est_pack INTEGER NOT NULL DEFAULT 0 CHECK (est_pack IN (0, 1)),
-                id_categorie INTEGER NOT NULL REFERENCES categorie(id_categorie)
+                id_categorie INTEGER NOT NULL REFERENCES categorie(id_categorie),
+                deleted_at TEXT
             )'
         );
         $db->exec('CREATE TABLE historique_prix_article (id_article INTEGER REFERENCES article(id_article))');
@@ -426,7 +427,7 @@ class ArticleControllerTest extends TestCase
         ));
     }
 
-    public function testDeleteRequiresConfirmationAndRemovesUnreferencedArticle(): void
+    public function testDeleteRequiresConfirmationAndArchivesUnreferencedArticle(): void
     {
         $this->session->set('article_csrf_token', 'stable-token');
         $confirmApp = $this->createApp(new Request());
@@ -447,25 +448,79 @@ class ArticleControllerTest extends TestCase
         $app = $this->createApp($request);
         $app->expects($this->once())->method('redirect')->with('/articles');
         (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->destroy(12);
-        $this->assertSame(11, $this->articleCount());
+        $this->assertSame(12, $this->articleCount());
+        $this->assertSame(11, (new ArticleModel($this->createDb()))->countAll());
+        $this->assertNull((new ArticleModel($this->createDb()))->findById(12));
+        $this->assertNotNull((new ArticleModel($this->createDb()))->findArchivedById(12));
     }
 
-    public function testDeleteBlocksArticleUsedByOtherData(): void
+    public function testDeleteArchivesArticleAndPreservesReferences(): void
     {
         $this->createDb()->runQuery('INSERT INTO historique_prix_article (id_article) VALUES (?)', [1]);
         $this->session->set('article_csrf_token', 'valid-token');
         $request = new Request();
         $request->data = new Collection(['_csrf' => 'valid-token']);
         $app = $this->createApp($request);
-        $app->expects($this->once())
-            ->method('halt')
-            ->with(
-                409,
-                'Cet article ne peut pas être supprimé car il est utilisé dans des ventes, commandes ou listes.'
-            );
+        $app->expects($this->once())->method('redirect')->with('/articles');
 
         (new ArticleController($app, new ArticleModel($this->createDb()), $this->session))->destroy(1);
         $this->assertSame(12, $this->articleCount());
+        $this->assertSame(1, (int) $this->createDb()->fetchField(
+            'SELECT COUNT(*) FROM historique_prix_article WHERE id_article = ?',
+            [1]
+        ));
+        $this->assertNull((new ArticleModel($this->createDb()))->findById(1));
+    }
+
+    public function testRestoreMakesArchivedArticleActiveAgain(): void
+    {
+        $model = new ArticleModel($this->createDb());
+        $this->assertTrue($model->archive(12));
+        $this->session->set('article_csrf_token', 'valid-token');
+        $request = new Request();
+        $request->data = new Collection(['_csrf' => 'valid-token']);
+        $app = $this->createApp($request);
+        $app->expects($this->once())->method('redirect')->with('/articles/12');
+
+        (new ArticleController($app, $model, $this->session))->restore(12);
+
+        $this->assertNotNull($model->findById(12));
+        $this->assertNull($model->findArchivedById(12));
+    }
+
+    public function testPurgeIsBlockedWhenArticleHasReferences(): void
+    {
+        $db = $this->createDb();
+        $db->runQuery('INSERT INTO historique_prix_article (id_article) VALUES (?)', [1]);
+        $model = new ArticleModel($db);
+        $this->assertTrue($model->archive(1));
+        $this->session->set('article_csrf_token', 'valid-token');
+        $request = new Request();
+        $request->data = new Collection(['_csrf' => 'valid-token']);
+        $app = $this->createApp($request);
+        $app->expects($this->once())->method('halt')->with(
+            409,
+            'Purge impossible : des ventes, commandes, listes, mouvements ou compositions utilisent encore cet article.'
+        );
+
+        (new ArticleController($app, $model, $this->session))->purge(1);
+
+        $this->assertNotNull($model->findArchivedById(1));
+    }
+
+    public function testPurgePhysicallyRemovesArchivedArticleWithoutReferences(): void
+    {
+        $model = new ArticleModel($this->createDb());
+        $this->assertTrue($model->archive(12));
+        $this->session->set('article_csrf_token', 'valid-token');
+        $request = new Request();
+        $request->data = new Collection(['_csrf' => 'valid-token']);
+        $app = $this->createApp($request);
+        $app->expects($this->once())->method('redirect')->with('/articles/archived');
+
+        (new ArticleController($app, $model, $this->session))->purge(12);
+
+        $this->assertSame(11, $this->articleCount());
     }
 
     private function createDb(): SimplePdo

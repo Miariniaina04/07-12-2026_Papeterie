@@ -76,7 +76,7 @@ final class ArticleModel
      */
     private function buildListWhere(array $filters): array
     {
-        $conditions = [];
+        $conditions = ['a.deleted_at IS NULL'];
         $params = [];
         $query = trim($filters['q']);
         if ($query !== '') {
@@ -91,7 +91,7 @@ final class ArticleModel
             $params[] = (int) $filters['categorie'];
         }
 
-        return [$conditions === [] ? '' : 'WHERE ' . implode(' AND ', $conditions), $params];
+        return ['WHERE ' . implode(' AND ', $conditions), $params];
     }
 
     public static function normalizeSort(string $sort): string
@@ -110,7 +110,7 @@ final class ArticleModel
              FROM article a
              JOIN categorie c ON c.id_categorie = a.id_categorie
              JOIN v_stock_actuel s ON s.id_article = a.id_article
-             WHERE a.id_article = ?',
+             WHERE a.id_article = ? AND a.deleted_at IS NULL',
             [$id]
         )->fetch(PDO::FETCH_ASSOC);
 
@@ -152,7 +152,7 @@ final class ArticleModel
     public function findPackFlag(int $id): ?int
     {
         $packFlag = $this->db->runQuery(
-            'SELECT est_pack FROM article WHERE id_article = ?',
+            'SELECT est_pack FROM article WHERE id_article = ? AND deleted_at IS NULL',
             [$id]
         )->fetchColumn();
 
@@ -215,7 +215,7 @@ final class ArticleModel
             $this->db->runQuery(
                 'UPDATE article
                  SET libelle = ?, prix_ariary = ?, est_pack = ?, id_categorie = ?
-                 WHERE id_article = ?',
+                 WHERE id_article = ? AND deleted_at IS NULL',
                 [$label, $price, (int) $isPack, $categoryId, $id]
             );
 
@@ -252,9 +252,72 @@ final class ArticleModel
         );
     }
 
-    public function delete(int $id): void
+    /**
+     * @return array<int, array{id_article: int, libelle: string, deleted_at: string}>
+     */
+    public function paginateArchived(): array
     {
-        $this->db->runQuery('DELETE FROM article WHERE id_article = ?', [$id]);
+        return $this->db->runQuery(
+            'SELECT id_article, libelle, deleted_at
+             FROM article
+             WHERE deleted_at IS NOT NULL
+             ORDER BY deleted_at DESC, libelle COLLATE NOCASE ASC'
+        )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findArchivedById(int $id): ?array
+    {
+        $row = $this->db->runQuery(
+            'SELECT id_article, libelle, prix_ariary, est_pack, id_categorie, deleted_at
+             FROM article
+             WHERE id_article = ? AND deleted_at IS NOT NULL',
+            [$id]
+        )->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
+    }
+
+    public function archive(int $id): bool
+    {
+        $statement = $this->db->runQuery(
+            'UPDATE article SET deleted_at = CURRENT_TIMESTAMP
+             WHERE id_article = ? AND deleted_at IS NULL',
+            [$id]
+        );
+
+        return $statement->rowCount() === 1;
+    }
+
+    public function restore(int $id): bool
+    {
+        $statement = $this->db->runQuery(
+            'UPDATE article SET deleted_at = NULL
+             WHERE id_article = ? AND deleted_at IS NOT NULL',
+            [$id]
+        );
+
+        return $statement->rowCount() === 1;
+    }
+
+    public function purge(int $id): bool
+    {
+        $statement = $this->db->runQuery(
+            'DELETE FROM article
+             WHERE id_article = ? AND deleted_at IS NOT NULL
+               AND NOT EXISTS (SELECT 1 FROM historique_prix_article WHERE id_article = ?)
+               AND NOT EXISTS (SELECT 1 FROM composition_pack
+                               WHERE id_pack = ? OR id_article_composant = ?)
+               AND NOT EXISTS (SELECT 1 FROM ligne_vente WHERE id_article = ?)
+               AND NOT EXISTS (SELECT 1 FROM liste_fourniture WHERE id_article = ?)
+               AND NOT EXISTS (SELECT 1 FROM ligne_commande WHERE id_article = ?)
+               AND NOT EXISTS (SELECT 1 FROM mouvement_stock WHERE id_article = ?)',
+            [$id, $id, $id, $id, $id, $id, $id, $id]
+        );
+
+        return $statement->rowCount() === 1;
     }
 
     private function recordStockMovement(

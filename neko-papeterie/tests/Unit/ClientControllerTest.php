@@ -37,12 +37,19 @@ class ClientControllerTest extends TestCase
                 id_client INTEGER PRIMARY KEY,
                 nom TEXT NOT NULL,
                 type_client TEXT NOT NULL,
-                contact TEXT
+                contact TEXT,
+                deleted_at TEXT
             )"
         );
         $db->exec(
             'CREATE TABLE vente (
                 id_vente INTEGER PRIMARY KEY,
+                id_client INTEGER REFERENCES client(id_client)
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE commande (
+                id_commande INTEGER PRIMARY KEY,
                 id_client INTEGER REFERENCES client(id_client)
             )'
         );
@@ -308,7 +315,7 @@ class ClientControllerTest extends TestCase
                 'clients/delete',
                 $this->callback(static function (array $data): bool {
                     return (int) $data['client']['id_client'] === 1
-                        && $data['linkedSales'] === 0
+                        && $data['referenceCount'] === 0
                         && $data['csrfToken'] === 'stable-token';
                 })
             );
@@ -316,7 +323,7 @@ class ClientControllerTest extends TestCase
         (new ClientController($app, new ClientModel($this->createDb()), $this->session))->confirmDelete(1);
     }
 
-    public function testDestroyDeletesClientAfterValidConfirmation(): void
+    public function testDestroyArchivesClientAfterValidConfirmation(): void
     {
         $this->session->set('client_csrf_token', 'valid-token');
         $request = new Request();
@@ -326,29 +333,81 @@ class ClientControllerTest extends TestCase
 
         (new ClientController($app, new ClientModel($this->createDb()), $this->session))->destroy(12);
 
-        $this->assertSame(0, (int) $this->createDb()->fetchField(
-            'SELECT COUNT(*) FROM client WHERE id_client = ?',
-            [12]
-        ));
+        $model = new ClientModel($this->createDb());
+        $this->assertSame(12, $this->clientCount());
+        $this->assertSame(11, $model->countAll());
+        $this->assertNull($model->findById(12));
+        $this->assertNotNull($model->findArchivedById(12));
     }
 
-    public function testDestroyProtectsClientReferencedBySales(): void
+    public function testDestroyArchivesClientAndPreservesLinkedSales(): void
     {
         $this->createDb()->runQuery('INSERT INTO vente (id_vente, id_client) VALUES (?, ?)', [1, 1]);
         $this->session->set('client_csrf_token', 'valid-token');
         $request = new Request();
         $request->data = new Collection(['_csrf' => 'valid-token']);
         $app = $this->createApp($request);
-        $app->expects($this->once())
-            ->method('halt')
-            ->with(
-                409,
-                'Ce client ne peut pas être supprimé car il est associé à une ou plusieurs ventes.'
-            );
+        $app->expects($this->once())->method('redirect')->with('/clients');
 
         (new ClientController($app, new ClientModel($this->createDb()), $this->session))->destroy(1);
 
+        $model = new ClientModel($this->createDb());
         $this->assertSame(12, $this->clientCount());
+        $this->assertSame(11, $model->countAll());
+        $this->assertSame(1, $model->countReferences(1));
+        $this->assertSame(1, (int) $this->createDb()->fetchField('SELECT COUNT(*) FROM vente WHERE id_client = ?', [1]));
+    }
+
+    public function testRestoreMakesArchivedClientActiveAgain(): void
+    {
+        $model = new ClientModel($this->createDb());
+        $this->assertTrue($model->archive(12));
+        $this->session->set('client_csrf_token', 'valid-token');
+        $request = new Request();
+        $request->data = new Collection(['_csrf' => 'valid-token']);
+        $app = $this->createApp($request);
+        $app->expects($this->once())->method('redirect')->with('/clients/12');
+
+        (new ClientController($app, $model, $this->session))->restore(12);
+
+        $this->assertNotNull($model->findById(12));
+        $this->assertNull($model->findArchivedById(12));
+    }
+
+    public function testPurgeIsBlockedWhenClientHasLinkedSales(): void
+    {
+        $db = $this->createDb();
+        $db->runQuery('INSERT INTO vente (id_vente, id_client) VALUES (?, ?)', [1, 1]);
+        $model = new ClientModel($db);
+        $this->assertTrue($model->archive(1));
+        $this->session->set('client_csrf_token', 'valid-token');
+        $request = new Request();
+        $request->data = new Collection(['_csrf' => 'valid-token']);
+        $app = $this->createApp($request);
+        $app->expects($this->once())->method('halt')->with(
+            409,
+            'Purge impossible : des ventes ou commandes utilisent encore ce client.'
+        );
+
+        (new ClientController($app, $model, $this->session))->purge(1);
+
+        $this->assertNotNull($model->findArchivedById(1));
+        $this->assertSame(1, (int) $db->fetchField('SELECT COUNT(*) FROM vente WHERE id_client = ?', [1]));
+    }
+
+    public function testPurgePhysicallyRemovesArchivedClientWithoutReferences(): void
+    {
+        $model = new ClientModel($this->createDb());
+        $this->assertTrue($model->archive(12));
+        $this->session->set('client_csrf_token', 'valid-token');
+        $request = new Request();
+        $request->data = new Collection(['_csrf' => 'valid-token']);
+        $app = $this->createApp($request);
+        $app->expects($this->once())->method('redirect')->with('/clients/archived');
+
+        (new ClientController($app, $model, $this->session))->purge(12);
+
+        $this->assertSame(11, $this->clientCount());
     }
 
     private function createDb(): SimplePdo

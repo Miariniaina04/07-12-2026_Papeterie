@@ -150,7 +150,7 @@ git push origin feature/articles/stock
 2. Le contrôleur valide et normalise les valeurs, puis transmet les filtres et le tri demandé au modèle MVC.
 3. Le modèle construit les conditions SQL avec paramètres liés et trie via une liste blanche, avant d’appliquer la pagination ; les liens conservent les critères.
 
-## Etape 4
+## Etape 4 : Formulaire
 
 Pour compléter l’étape 4 sans réécrire ce qui fonctionne déjà, voici les fichiers que je prévois de toucher :
 
@@ -164,3 +164,107 @@ Pour compléter l’étape 4 sans réécrire ce qui fonctionne déjà, voici les
 | `Flightphp-Avancement-20261208.md` | Mettre à jour la checklist et compléter le tableau des règles de validation après vérification par les tests. |
 
 Les formulaires Articles et Clients ont déjà des erreurs par champ, conservent leurs saisies et valident côté serveur. Je les préserverai ; la protection partagée dans `layout.twig` couvrira aussi les formulaires de suppression et de changement de statut.
+
+## Etape 5 : 
+Ask User
+Completed with input: {
+  "message": "Tu veux probablement passer à l’étape 5. Avant de modifier le schéma et les règles de suppression, précise le périmètre : seuls les clients et articles ont actuellement une suppression dans l’application; les commandes, utilisateurs et catégories n’ont pas le même CRUD de suppression. Et souhaites-tu que je l’implémente ou que j’audite d’abord l’existant ?",
+  "requestedSchema": {
+    "properties": {
+      "action": {
+        "type": "string",
+        "title": "Action",
+        "oneOf": [
+          {
+            "const": "implement",
+            "title": "Implémenter la suppression logique"
+          },
+          {
+            "const": "audit",
+            "title": "Auditer l’existant avant décision"
+          }
+        ],
+        "default": "implement"
+      },
+      "entities": {
+        "type": "string",
+        "title": "Entités concernées",
+        "oneOf": [
+          {
+            "const": "clients_articles",
+            "title": "Clients et articles (ceux qui ont déjà une suppression)"
+          },
+          {
+            "const": "also_users",
+            "title": "Clients, articles et utilisateurs"
+          },
+          {
+            "const": "custom",
+            "title": "Autre périmètre à préciser"
+          }
+        ],
+        "default": "clients_articles"
+      },
+      "dependent_data": {
+        "type": "string",
+        "title": "Données liées",
+        "oneOf": [
+          {
+            "const": "block",
+            "title": "Bloquer la suppression logique si des données liées existent"
+          },
+          {
+            "const": "preserve",
+            "title": "Archiver sans supprimer physiquement les données liées"
+          },
+          {
+            "const": "custom",
+            "title": "Autre règle à préciser"
+          }
+        ],
+        "default": "preserve"
+      }
+    }
+  }
+}
+
+Ran terminal command: git status --short && git branch --show-current
+
+Search for `deleted_at|function destroy|function confirmDelete|function delete\(|DELETE F...`
+
+Read , lines 132 to 160
+Completed with input: {
+  "path": "/home/nomena/ITU/s5/Mr-Rojo/Technologie-frontEnd-niv2_Mobile/2026-12-07_Exo-besoin-fondamentaux-app_v2/07-12-2026_Papeterie/Flightphp-Avancement-20261208.md",
+  "view_range": [
+    132,
+    160
+  ]
+}
+
+Read , lines 180 to 310
+Completed with input: {
+  "path": "/home/nomena/ITU/s5/Mr-Rojo/Technologie-frontEnd-niv2_Mobile/2026-12-07_Exo-besoin-fondamentaux-app_v2/07-12-2026_Papeterie/neko-papeterie/app/Model/ArticleModel.php",
+  "view_range": [
+    180,
+    310
+  ]
+}
+
+Read 
+Completed with input: {
+  "path": "/home/nomena/ITU/s5/Mr-Rojo/Technologie-frontEnd-niv2_Mobile/2026-12-07_Exo-besoin-fondamentaux-app_v2/07-12-2026_Papeterie/neko-papeterie/app/Model/ClientModel.php"
+}
+
+### Audit de l’étape 5 — Clients et Articles
+
+Les cinq critères sont **non respectés actuellement** :
+
+| Critère | État observé |
+|---|---|
+| `deleted_at` dans le schéma | Absent pour les clients et les articles dans `schema.sql`. |
+| Suppression normale logique | Les modèles exécutent un `DELETE` physique : `ClientModel.php` et `ArticleModel.php`. |
+| Listes et recherches excluent les supprimés | Pas de filtre `deleted_at` dans les listes, recherches ni recherches par identifiant de ces modèles. |
+| Suppression définitive réservée à l’admin | Les routes actuelles ne distinguent pas suppression logique et définitive. Les suppressions Client autorisent aussi le rôle Gestionnaire; les routes Article ont en plus des déclarations dupliquées hors du groupe protégé dans `routes.php`, à corriger avec prudence lors de l’implémentation. |
+| Règle pour les données liées documentée | La suppression physique des articles est bloquée s’ils ont des références; celle des clients est bloquée s’ils ont des ventes. Il n’existe pas encore de politique d’archivage/restauration décrite pour des suppressions logiques. |
+
+**Pour le périmètre choisi**, je recommande de conserver les enregistrements liés et d’archiver le client ou l’article au lieu de les effacer. Les tests existants couvrent actuellement les blocages à la suppression physique.

@@ -30,7 +30,9 @@ final class ClientModel
     {
         [$where, $params] = $this->buildListWhere($filters);
 
-        return (int) $this->db->fetchField('SELECT COUNT(*) FROM client c ' . $where, $params);
+        $conditions = $where === '' ? 'WHERE c.deleted_at IS NULL' : $where . ' AND c.deleted_at IS NULL';
+
+        return (int) $this->db->fetchField('SELECT COUNT(*) FROM client c ' . $conditions, $params);
     }
 
     /**
@@ -45,6 +47,7 @@ final class ClientModel
         string $direction = 'ASC'
     ): array {
         [$where, $params] = $this->buildListWhere($filters);
+        $where = $where === '' ? 'WHERE c.deleted_at IS NULL' : $where . ' AND c.deleted_at IS NULL';
         $sortColumn = self::SORT_COLUMNS[$sort] ?? self::SORT_COLUMNS['nom'];
         $direction = strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC';
 
@@ -73,7 +76,7 @@ final class ClientModel
         $pattern = '%' . $query . '%';
 
         return [
-            'WHERE c.nom LIKE ? OR c.type_client LIKE ? OR c.contact LIKE ?',
+            'WHERE (c.nom LIKE ? OR c.type_client LIKE ? OR c.contact LIKE ?)',
             [$pattern, $pattern, $pattern],
         ];
     }
@@ -84,6 +87,19 @@ final class ClientModel
     }
 
     /**
+     * @return array<int, array{id_client: int, nom: string, deleted_at: string}>
+     */
+    public function paginateArchived(): array
+    {
+        return $this->db->runQuery(
+            'SELECT id_client, nom, deleted_at
+             FROM client
+             WHERE deleted_at IS NOT NULL
+             ORDER BY deleted_at DESC, nom COLLATE NOCASE ASC'
+        )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public function findById(int $id): ?array
@@ -91,7 +107,22 @@ final class ClientModel
         $row = $this->db->runQuery(
             'SELECT id_client, nom, type_client, contact
              FROM client
-             WHERE id_client = ?',
+             WHERE id_client = ? AND deleted_at IS NULL',
+            [$id]
+        )->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findArchivedById(int $id): ?array
+    {
+        $row = $this->db->runQuery(
+            'SELECT id_client, nom, type_client, contact, deleted_at
+             FROM client
+             WHERE id_client = ? AND deleted_at IS NOT NULL',
             [$id]
         )->fetch(PDO::FETCH_ASSOC);
 
@@ -111,21 +142,53 @@ final class ClientModel
     public function update(int $id, string $nom, string $typeClient, ?string $contact): void
     {
         $this->db->runQuery(
-            'UPDATE client SET nom = ?, type_client = ?, contact = ? WHERE id_client = ?',
+            'UPDATE client SET nom = ?, type_client = ?, contact = ?
+             WHERE id_client = ? AND deleted_at IS NULL',
             [$nom, $typeClient, $contact, $id]
         );
     }
 
-    public function countLinkedSales(int $id): int
+    public function countReferences(int $id): int
     {
         return (int) $this->db->fetchField(
-            'SELECT COUNT(*) FROM vente WHERE id_client = ?',
-            [$id]
+            'SELECT (SELECT COUNT(*) FROM vente WHERE id_client = ?)
+                  + (SELECT COUNT(*) FROM commande WHERE id_client = ?)',
+            [$id, $id]
         );
     }
 
-    public function delete(int $id): void
+    public function archive(int $id): bool
     {
-        $this->db->runQuery('DELETE FROM client WHERE id_client = ?', [$id]);
+        $statement = $this->db->runQuery(
+            'UPDATE client SET deleted_at = CURRENT_TIMESTAMP
+             WHERE id_client = ? AND deleted_at IS NULL',
+            [$id]
+        );
+
+        return $statement->rowCount() === 1;
+    }
+
+    public function restore(int $id): bool
+    {
+        $statement = $this->db->runQuery(
+            'UPDATE client SET deleted_at = NULL
+             WHERE id_client = ? AND deleted_at IS NOT NULL',
+            [$id]
+        );
+
+        return $statement->rowCount() === 1;
+    }
+
+    public function purge(int $id): bool
+    {
+        $statement = $this->db->runQuery(
+            'DELETE FROM client
+             WHERE id_client = ? AND deleted_at IS NOT NULL
+               AND NOT EXISTS (SELECT 1 FROM vente WHERE id_client = ?)
+               AND NOT EXISTS (SELECT 1 FROM commande WHERE id_client = ?)',
+            [$id, $id, $id]
+        );
+
+        return $statement->rowCount() === 1;
     }
 }

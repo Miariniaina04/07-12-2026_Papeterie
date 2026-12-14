@@ -1,0 +1,21 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Purge définitive — Neko Papeterie{% endblock %}
+
+{% block body %}
+<section class="card">
+    <h1>Confirmer la purge définitive</h1>
+    <p>Voulez-vous supprimer définitivement {{ entityLabel }} « {{ recordName }} » ? Cette action est irréversible.</p>
+    {% if referenceCount > 0 %}
+        <p role="alert">Purge impossible : {{ referenceCount }} enregistrement(s) lié(s) doivent être conservés.</p>
+        <a href="{{ base_url }}{{ cancelUrl }}">Retour aux archives</a>
+    {% else %}
+        <p>Aucune donnée liée n’a été trouvée.</p>
+        <form method="post" action="{{ base_url }}{{ actionUrl }}">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            <button type="submit">Supprimer définitivement</button>
+            <a href="{{ base_url }}{{ cancelUrl }}">Annuler</a>
+        </form>
+    {% endif %}
+</section>
+{% endblock %}

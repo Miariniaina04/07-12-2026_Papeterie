@@ -196,6 +196,95 @@ final class ClientController
         $this->renderDeleteConfirmation($client);
     }
 
+    public function archived(): void
+    {
+        $records = [];
+        foreach ($this->clientModel->paginateArchived() as $client) {
+            $id = (int) $client['id_client'];
+            $records[] = [
+                'id' => $id,
+                'name' => (string) $client['nom'],
+                'deleted_at' => (string) $client['deleted_at'],
+                'referenceCount' => $this->clientModel->countReferences($id),
+            ];
+        }
+
+        $this->app->render('archived/index', [
+            'title' => 'Clients archivés',
+            'entityLabel' => 'client',
+            'records' => $records,
+            'archiveUrl' => '/clients/archived',
+            'purgeUrlPrefix' => '/clients/',
+            'restoreUrlPrefix' => '/clients/',
+            'csrfToken' => $this->csrfToken(),
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function confirmPurge($id): void
+    {
+        $client = $this->findArchivedClient($id);
+        if ($client === null) {
+            $this->app->halt(404, 'Client archivé introuvable.');
+            return;
+        }
+
+        $this->app->render('archived/purge', [
+            'entityLabel' => 'client',
+            'recordName' => (string) $client['nom'],
+            'referenceCount' => $this->clientModel->countReferences((int) $client['id_client']),
+            'csrfToken' => $this->csrfToken(),
+            'actionUrl' => '/clients/' . (int) $client['id_client'] . '/purge',
+            'cancelUrl' => '/clients/archived',
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function purge($id): void
+    {
+        $client = $this->findArchivedClient($id);
+        if ($client === null) {
+            $this->app->halt(404, 'Client archivé introuvable.');
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $this->app->halt(403, 'Jeton de sécurité invalide. Rechargez la page.');
+            return;
+        }
+        if (!$this->clientModel->purge((int) $client['id_client'])) {
+            $this->app->halt(409, 'Purge impossible : des ventes ou commandes utilisent encore ce client.');
+            return;
+        }
+
+        $this->app->redirect('/clients/archived');
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function restore($id): void
+    {
+        $client = $this->findArchivedClient($id);
+        if ($client === null) {
+            $this->app->halt(404, 'Client archivé introuvable.');
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $this->app->halt(403, 'Jeton de sécurité invalide. Rechargez la page.');
+            return;
+        }
+        if (!$this->clientModel->restore((int) $client['id_client'])) {
+            $this->app->halt(409, 'Ce client n’a pas pu être restauré.');
+            return;
+        }
+
+        $this->app->redirect('/clients/' . (int) $client['id_client']);
+    }
+
     /**
      * @param string|int $id
      */
@@ -212,16 +301,11 @@ final class ClientController
             return;
         }
 
-        $linkedSales = $this->clientModel->countLinkedSales((int) $client['id_client']);
-        if ($linkedSales > 0) {
-            $this->app->halt(
-                409,
-                'Ce client ne peut pas être supprimé car il est associé à une ou plusieurs ventes.'
-            );
+        if (!$this->clientModel->archive((int) $client['id_client'])) {
+            $this->app->halt(409, 'Ce client est déjà archivé ou ne peut pas être archivé.');
             return;
         }
 
-        $this->clientModel->delete((int) $client['id_client']);
         $this->app->redirect('/clients');
     }
 
@@ -315,13 +399,38 @@ final class ClientController
             $this->session->set('client_csrf_token', $token);
         }
 
-        $linkedSales = $this->clientModel->countLinkedSales((int) $client['id_client']);
-
         $this->app->render('clients/delete', [
             'client' => $client,
             'csrfToken' => $token,
-            'linkedSales' => $linkedSales,
+            'referenceCount' => $this->clientModel->countReferences((int) $client['id_client']),
         ]);
+    }
+
+    /**
+     * @param string|int $id
+     * @return array<string, mixed>|null
+     */
+    private function findArchivedClient($id): ?array
+    {
+        $clientId = filter_var($id, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+        if ($clientId === false) {
+            return null;
+        }
+
+        return $this->clientModel->findArchivedById((int) $clientId);
+    }
+
+    private function csrfToken(): string
+    {
+        $token = $this->session->get('client_csrf_token');
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set('client_csrf_token', $token);
+        }
+
+        return $token;
     }
 
     private function hasValidCsrfToken(): bool

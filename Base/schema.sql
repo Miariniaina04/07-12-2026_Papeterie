@@ -26,8 +26,11 @@ CREATE TABLE article (
     libelle      TEXT NOT NULL UNIQUE,
     prix_ariary  INTEGER NOT NULL CHECK (prix_ariary >= 0),
     est_pack     INTEGER NOT NULL DEFAULT 0 CHECK (est_pack IN (0, 1)),
-    id_categorie INTEGER NOT NULL REFERENCES categorie(id_categorie)
+    id_categorie INTEGER NOT NULL REFERENCES categorie(id_categorie),
+    deleted_at   TEXT
 );
+
+CREATE INDEX idx_article_deleted_at ON article (deleted_at);
 
 CREATE TABLE historique_prix_article (
     id_historique INTEGER PRIMARY KEY,
@@ -51,8 +54,11 @@ CREATE TABLE client (
     nom         TEXT NOT NULL,
     type_client TEXT NOT NULL
                 CHECK (type_client IN ('PARENT', 'ECOLE', 'ETABLISSEMENT', 'AUTRE')),
-    contact     TEXT
+    contact     TEXT,
+    deleted_at  TEXT
 );
+
+CREATE INDEX idx_client_deleted_at ON client (deleted_at);
 
 CREATE TABLE vendeur (
     id_vendeur  INTEGER PRIMARY KEY,

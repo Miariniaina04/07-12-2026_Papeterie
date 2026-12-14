@@ -1,4 +1,4 @@
-# Etape 1
+# Flightphp 1
 ### Gestion git
 ```bash
 # creer un branche pour stock
@@ -47,3 +47,16 @@ git switch -c feature/articles/stock
 * [index.twig](./neko-papeterie/app/views/clients/index.twig)
 * [index.twing](./neko-papeterie/app/views/commandes/index.twig)
 * [index.twing](./neko-papeterie/app/views/articles/index.twig)
+
+## Tableau de bord - Flightphp 2 : 11-12-2026
+* **MVC** : 
+- [DashboardController.php](./neko-papeterie/app/Controller/DashboardController.php),
+- [DashboardModel.php](./neko-papeterie/app/Model/DashboardModel.php),
+- [dashboard/index.twig](./neko-papeterie/app/views/dashboard/index.twig)
+
+* **Route protégée et lien de navigation** : 
+- [routes.php](./neko-papeterie/app/config/routes.php), 
+- [layout.twig](./neko-papeterie/app/views/layout.twig)
+
+* **Suivi de l’étape 6** : 
+- Flightphp-Avancement-20261208.md

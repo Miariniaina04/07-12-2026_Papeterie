@@ -4,17 +4,15 @@
 
 {% block body %}
 <div class="card">
-    <h1>Confirmer la suppression</h1>
-    <p>Voulez-vous vraiment supprimer l’article « {{ article.libelle }} » ? Cette action est définitive.</p>
-
+    <h1>Confirmer l’archivage</h1>
+    <p>Voulez-vous archiver l’article « {{ article.libelle }} » ? Il sera masqué des listes actives sans effacer ses données.</p>
     {% if references > 0 %}
-        <p role="alert">Suppression impossible : cet article est utilisé dans des ventes, commandes, packs ou listes scolaires.</p>
-    {% else %}
-        <form method="post" action="{{ base_url }}articles/{{ article.id_article }}/delete">
-            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-            <button type="submit">Confirmer la suppression</button>
-            <a href="{{ base_url }}articles/{{ article.id_article }}">Annuler</a>
-        </form>
+        <p>Ses ventes, commandes, mouvements de stock, listes et compositions associées seront conservés.</p>
     {% endif %}
+    <form method="post" action="{{ base_url }}articles/{{ article.id_article }}/delete">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <button type="submit">Archiver l’article</button>
+        <a href="{{ base_url }}articles/{{ article.id_article }}">Annuler</a>
+    </form>
 </div>
 {% endblock %}

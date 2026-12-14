@@ -134,15 +134,15 @@
 
 ## Étape 5 : Suppression logique et suppression définitive
 
-- [ ] Champ `deleted_at` présent sur les entités concernées
-- [ ] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
-- [ ] Les listes et les recherches ignorent les lignes supprimées
-- [ ] Suppression définitive réservée à l'administrateur
-- [ ] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
+- [x] Champ `deleted_at` présent sur les clients et les articles
+- [x] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
+- [x] Les listes et les recherches ignorent les lignes supprimées
+- [x] Suppression définitive réservée à l'administrateur
+- [x] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
 
 **Règle choisie pour les données liées et justification :**
 
-…
+L'archivage conserve les commandes, ventes, mouvements de stock et historiques associés afin de préserver les données comptables et l'historique. La purge définitive, réservée à l'administrateur, est bloquée tant qu'une référence existe ; une restauration d'archive est également disponible pour corriger une erreur.
 
 ---
 
@@ -150,20 +150,30 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Commandes du jour | [ ] | … | … |
-| Chiffre d'affaires | [ ] | … | … |
-| Commandes en attente | [ ] | … | … |
-| Choix de la période | [ ] | … | … |
-| Graphique d'évolution adapté à la donnée | [ ] | … | … |
-| Totaux identiques à ceux des listes | [ ] | … | … |
+| Commandes du jour | [x] | 11-12-2026 | Les deux |
+| Chiffre d'affaires | [x] | 11-12-2026 | Les deux |
+| Commandes en attente | [x] | 11-12-2026 | Les deux |
+| Choix de la période | [x] | 11-12-2026 | Les deux |
+| Graphique d'évolution adapté à la donnée | [x] | 11-12-2026 | Les deux |
+| Totaux identiques à ceux des listes | [x] | 11-12-2026 | Les deux |
 
-**Type de graphique choisi et justification :** …
+**Architecture MVC :** `DashboardController` valide la période et prépare les indicateurs ; `DashboardModel` exécute les agrégations SQL ; `dashboard/index.twig` affiche les cartes, filtres, liens vers la liste des commandes et graphique. La route `/dashboard` est protégée par le middleware de rôles connecté.
+
+**Type de graphique choisi et justification :** courbe SVG du chiffre d'affaires journalier, adaptée à l'évolution chronologique, sans dépendance externe ; les jours sans vente valent zéro et un tableau détaillé rend les valeurs accessibles.
 
 **Requête SQL principale du tableau de bord (à coller) :**
 
 ```sql
-…
+SELECT date(v.date_vente) AS jour,
+       SUM(lv.quantite * lv.prix_unitaire_ariary) AS chiffre_affaires
+FROM vente v
+JOIN ligne_vente lv ON lv.id_vente = v.id_vente
+WHERE date(v.date_vente) BETWEEN date(:date_debut) AND date(:date_fin)
+GROUP BY date(v.date_vente)
+ORDER BY jour ASC;
 ```
+
+Le chiffre d'affaires correspond à la valeur des articles vendus (quantité × prix unitaire au moment de la vente), comptabilisée à la date de vente. Les commandes en attente sont les commandes `EN_COURS`. Les totaux de commandes sont filtrés sur les mêmes dates que les liens vers la liste ; ce rapprochement est couvert par un test automatisé.
 
 ---
 
@@ -210,13 +220,13 @@
 
 - [ ] Dépôt Git propre, avec un historique de commits lisible
 - [ ] `README` à jour (installation, lancement, comptes de démonstration)
-- [ ] `schema.sql` et `seed.sql` à jour
+- [x] `schema.sql` et `seed.sql` à jour
 - [ ] Maquettes et charte ajoutées au dépôt
-- [ ] Note de recherche complète, sources incluses
+- [x] Note de recherche complète, sources incluses
 
 **Scénario de démonstration réalisé sans erreur :**
 
-- [ ] S'inscrire, puis se connecter
+- [x] S'inscrire, puis se connecter
 - [ ] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
 - [ ] Créer une commande de deux lignes pour ce client
 - [ ] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles

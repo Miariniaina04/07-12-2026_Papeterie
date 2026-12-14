@@ -1,0 +1,91 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Tableau de bord — Neko Papeterie{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    .dashboard-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; }
+    .dashboard-metric { margin: 0; }
+    .dashboard-metric dt { color: var(--muted); font-size: .9rem; }
+    .dashboard-metric dd { margin: .4rem 0 0; font-size: 1.65rem; font-weight: 700; }
+    .period-form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+    .period-form label { display: grid; gap: .25rem; }
+    .chart-wrap { overflow-x: auto; }
+    .revenue-chart { width: 100%; min-width: 500px; height: auto; }
+    .trend-table { max-height: 20rem; overflow: auto; }
+</style>
+{% endblock %}
+
+{% block body %}
+<h1>Tableau de bord</h1>
+
+<section class="card" aria-labelledby="period-heading">
+    <h2 id="period-heading">Période</h2>
+    <form class="period-form" method="get" action="{{ base_url }}dashboard">
+        <label for="date_debut">Du</label>
+        <input id="date_debut" type="date" name="date_debut" value="{{ dateStart }}" required>
+        <label for="date_fin">Au</label>
+        <input id="date_fin" type="date" name="date_fin" value="{{ dateEnd }}" required>
+        <button type="submit">Afficher</button>
+    </form>
+    <p class="muted">La période sélectionnée est limitée à 366 jours. Les commandes du jour restent calculées sur aujourd’hui.</p>
+    {% if periodError != '' %}<p role="alert">{{ periodError }} La période affichée est revenue au mois courant.</p>{% endif %}
+</section>
+
+<section class="dashboard-metrics" aria-label="Indicateurs de la période">
+    <article class="card dashboard-metric">
+        <dl><dt>Commandes du jour</dt><dd>{{ todayOrderCount }}</dd></dl>
+    </article>
+    <article class="card dashboard-metric">
+        <dl>
+            <dt>Commandes sur la période</dt>
+            <dd><a href="{{ base_url }}commandes?{{ ordersQuery }}">{{ periodOrderCount }}</a></dd>
+        </dl>
+    </article>
+    <article class="card dashboard-metric">
+        <dl>
+            <dt>Commandes en attente sur la période</dt>
+            <dd><a href="{{ base_url }}commandes?{{ pendingOrdersQuery }}">{{ pendingOrderCount }}</a></dd>
+        </dl>
+    </article>
+    <article class="card dashboard-metric">
+        <dl><dt>Chiffre d’affaires sur la période</dt><dd>{{ revenue|number_format(0, ',', ' ') }} Ar</dd></dl>
+    </article>
+</section>
+
+<section class="card" aria-labelledby="revenue-heading">
+    <h2 id="revenue-heading">Évolution du chiffre d’affaires</h2>
+    <p class="muted">Montant des articles vendus par date de vente. Le graphique complète le tableau détaillé ci-dessous.</p>
+    {% if revenue == 0 %}
+        <p role="status">Aucune vente enregistrée sur cette période.</p>
+    {% endif %}
+    <div class="chart-wrap">
+        <svg class="revenue-chart" viewBox="0 0 800 190" role="img" aria-labelledby="chart-title chart-description">
+            <title id="chart-title">Chiffre d’affaires quotidien</title>
+            <desc id="chart-description">Courbe du montant des articles vendus chaque jour entre le {{ dateStart }} et le {{ dateEnd }}.</desc>
+            <line x1="0" y1="150" x2="800" y2="150" stroke="currentColor" opacity=".35"></line>
+            <line x1="0" y1="25" x2="800" y2="25" stroke="currentColor" opacity=".15"></line>
+            <text x="4" y="18" fill="currentColor">{{ chartMaximum|number_format(0, ',', ' ') }} Ar</text>
+            <text x="4" y="170" fill="currentColor">0 Ar</text>
+            <polyline points="{{ chartPoints }}" fill="none" stroke="#3d8bfd" stroke-width="3" vector-effect="non-scaling-stroke"></polyline>
+            <text x="0" y="188" fill="currentColor">{{ trend[0].label }}</text>
+            <text x="800" y="188" text-anchor="end" fill="currentColor">{{ trend|last.label }}</text>
+        </svg>
+    </div>
+
+    <details>
+        <summary>Voir les valeurs quotidiennes</summary>
+        <div class="trend-table">
+            <table>
+                <thead><tr><th scope="col">Date</th><th scope="col">Chiffre d’affaires</th></tr></thead>
+                <tbody>
+                {% for day in trend %}
+                    <tr><td>{{ day.date }}</td><td>{{ day.revenue|number_format(0, ',', ' ') }} Ar</td></tr>
+                {% endfor %}
+                </tbody>
+                <tfoot><tr><th scope="row">Total</th><td>{{ revenue|number_format(0, ',', ' ') }} Ar</td></tr></tfoot>
+            </table>
+        </div>
+    </details>
+</section>
+{% endblock %}

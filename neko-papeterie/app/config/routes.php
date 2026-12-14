@@ -10,6 +10,7 @@ use App\Controller\ArticleController;
 use App\Controller\AuthController;
 use App\Controller\CommandeController;
 use App\Controller\ClientController;
+use App\Controller\DashboardController;
 use App\Controller\HelloController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
@@ -31,6 +32,7 @@ $router->group('', function (Router $router) use ($config, $app, $session, $db) 
     if (DatabaseFactory::isEnabled($config)) {
         // Consultation : tout utilisateur connecté
         $router->group('', function (Router $router) {
+            $router->get('/dashboard', [DashboardController::class, 'index']);
             $router->get('/posts', [PostController::class, 'index']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
 
@@ -42,6 +44,19 @@ $router->group('', function (Router $router) use ($config, $app, $session, $db) 
         }, [new RoleMiddleware(['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'], $app, $session, $db)]);
 
         // Création, modification et suppression : gestionnaire ou administrateur
+        $router->group('', function (Router $router) {
+            $router->get('/clients/archived', [ClientController::class, 'archived']);
+            $router->get('/clients/@id:[0-9]+/purge', [ClientController::class, 'confirmPurge']);
+            $router->post('/clients/@id:[0-9]+/purge', [ClientController::class, 'purge']);
+            $router->post('/clients/@id:[0-9]+/restore', [ClientController::class, 'restore']);
+
+            $router->get('/articles/archived', [ArticleController::class, 'archived']);
+            $router->get('/articles/@id:[0-9]+/purge', [ArticleController::class, 'confirmPurge']);
+            $router->post('/articles/@id:[0-9]+/purge', [ArticleController::class, 'purge']);
+            $router->post('/articles/@id:[0-9]+/restore', [ArticleController::class, 'restore']);
+        }, [new RoleMiddleware(['ADMINISTRATEUR'], $app, $session, $db)]);
+
+        // Création, modification et archivage : gestionnaire ou administrateur
         $router->group('', function (Router $router) {
             $router->get('/clients/new', [ClientController::class, 'create']);
             $router->post('/clients', [ClientController::class, 'store']);
@@ -57,14 +72,6 @@ $router->group('', function (Router $router) use ($config, $app, $session, $db) 
             $router->get('/articles/@id:[0-9]+/delete', [ArticleController::class, 'confirmDelete']);
             $router->post('/articles/@id:[0-9]+/delete', [ArticleController::class, 'destroy']);
         }, [new RoleMiddleware(['GESTIONNAIRE', 'ADMINISTRATEUR'], $app, $session, $db)]);
-        $router->get('/articles', [ArticleController::class, 'index']);
-        $router->get('/articles/new', [ArticleController::class, 'create']);
-        $router->post('/articles', [ArticleController::class, 'store']);
-        $router->get('/articles/@id:[0-9]+', [ArticleController::class, 'show']);
-        $router->get('/articles/@id:[0-9]+/edit', [ArticleController::class, 'edit']);
-        $router->post('/articles/@id:[0-9]+', [ArticleController::class, 'update']);
-        $router->get('/articles/@id:[0-9]+/delete', [ArticleController::class, 'confirmDelete']);
-        $router->post('/articles/@id:[0-9]+/delete', [ArticleController::class, 'destroy']);
 
         $router->get('/commandes', [CommandeController::class, 'index']);
         $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'show']);

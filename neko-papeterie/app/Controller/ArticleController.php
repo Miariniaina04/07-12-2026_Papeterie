@@ -210,6 +210,98 @@ final class ArticleController
         $this->renderDeleteConfirmation($article);
     }
 
+    public function archived(): void
+    {
+        $records = [];
+        foreach ($this->articleModel->paginateArchived() as $article) {
+            $id = (int) $article['id_article'];
+            $records[] = [
+                'id' => $id,
+                'name' => (string) $article['libelle'],
+                'deleted_at' => (string) $article['deleted_at'],
+                'referenceCount' => $this->articleModel->countReferences($id),
+            ];
+        }
+
+        $this->app->render('archived/index', [
+            'title' => 'Articles archivés',
+            'entityLabel' => 'article',
+            'records' => $records,
+            'archiveUrl' => '/articles/archived',
+            'purgeUrlPrefix' => '/articles/',
+            'restoreUrlPrefix' => '/articles/',
+            'csrfToken' => $this->csrfToken(),
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function confirmPurge($id): void
+    {
+        $article = $this->findArchivedArticle($id);
+        if ($article === null) {
+            $this->app->halt(404, 'Article archivé introuvable.');
+            return;
+        }
+
+        $this->app->render('archived/purge', [
+            'entityLabel' => 'article',
+            'recordName' => (string) $article['libelle'],
+            'referenceCount' => $this->articleModel->countReferences((int) $article['id_article']),
+            'csrfToken' => $this->csrfToken(),
+            'actionUrl' => '/articles/' . (int) $article['id_article'] . '/purge',
+            'cancelUrl' => '/articles/archived',
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function purge($id): void
+    {
+        $article = $this->findArchivedArticle($id);
+        if ($article === null) {
+            $this->app->halt(404, 'Article archivé introuvable.');
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $this->app->halt(403, 'Jeton de sécurité invalide. Rechargez la page.');
+            return;
+        }
+        if (!$this->articleModel->purge((int) $article['id_article'])) {
+            $this->app->halt(
+                409,
+                'Purge impossible : des ventes, commandes, listes, mouvements ou compositions utilisent encore cet article.'
+            );
+            return;
+        }
+
+        $this->app->redirect('/articles/archived');
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function restore($id): void
+    {
+        $article = $this->findArchivedArticle($id);
+        if ($article === null) {
+            $this->app->halt(404, 'Article archivé introuvable.');
+            return;
+        }
+        if (!$this->hasValidCsrfToken()) {
+            $this->app->halt(403, 'Jeton de sécurité invalide. Rechargez la page.');
+            return;
+        }
+        if (!$this->articleModel->restore((int) $article['id_article'])) {
+            $this->app->halt(409, 'Cet article n’a pas pu être restauré.');
+            return;
+        }
+
+        $this->app->redirect('/articles/' . (int) $article['id_article']);
+    }
+
     /**
      * @param string|int $id
      */
@@ -226,15 +318,11 @@ final class ArticleController
             return;
         }
 
-        if ($this->countReferences((int) $article['id_article']) > 0) {
-            $this->app->halt(
-                409,
-                'Cet article ne peut pas être supprimé car il est utilisé dans des ventes, commandes ou listes.'
-            );
+        if (!$this->articleModel->archive((int) $article['id_article'])) {
+            $this->app->halt(409, 'Cet article est déjà archivé ou ne peut pas être archivé.');
             return;
         }
 
-        $this->articleModel->delete((int) $article['id_article']);
         $this->app->redirect('/articles');
     }
 
@@ -252,6 +340,22 @@ final class ArticleController
         }
 
         return $this->articleModel->findById((int) $articleId);
+    }
+
+    /**
+     * @param string|int $id
+     * @return array<string, mixed>|null
+     */
+    private function findArchivedArticle($id): ?array
+    {
+        $articleId = filter_var($id, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+        if ($articleId === false) {
+            return null;
+        }
+
+        return $this->articleModel->findArchivedById((int) $articleId);
     }
 
     /**
