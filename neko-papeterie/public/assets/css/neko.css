@@ -1,0 +1,91 @@
+/* ==========================================================================
+   Neko Papeterie : charte graphique (étape 1)
+   Ce fichier ne contient que des VARIABLES. Les styles de mise en page
+   (étape 2) et des composants (étape 3) viendront après.
+   ========================================================================== */
+
+:root {
+    /* ---------- 1. Palette officielle du projet ---------- */
+    --neko-ink:     #0f1b19; /* sidebar, barre du haut, texte principal */
+    --neko-brown:   #4b3022; /* titres, texte fort */
+    --neko-primary: #ac6641; /* couleur principale : boutons, barres actives */
+    --neko-soft:    #d0ae9a; /* accent doux : bordures, barres secondaires (décoratif) */
+    --neko-white:   #ffffff; /* cartes, champs */
+
+    /* ---------- 2. Couleurs dérivées (À VALIDER par le binôme) ---------- */
+    --neko-bg:             #f6f1ec; /* fond de page (beige clair) */
+    --neko-surface:        var(--neko-white);
+    --neko-soft-bg:        #ede3dc; /* fond de badge neutre, survol de ligne */
+    --neko-border:         #e8dcd3; /* bordures fines des cartes et tableaux */
+    --neko-primary-strong: #8f5233; /* liens et texte accentué (contraste 5,5:1) */
+    --neko-text:           var(--neko-ink);
+    --neko-text-muted:     #6f5b50; /* texte secondaire (contraste 5,7:1) */
+    --neko-on-primary:     var(--neko-white);
+
+    /* Barre latérale (fond sombre) */
+    --neko-sidebar-bg:     var(--neko-ink);
+    --neko-sidebar-text:   #e6d3c7; /* contraste 12:1 sur le fond sombre */
+    --neko-sidebar-active: rgba(208, 174, 154, 0.16);
+
+    /* ---------- 3. Couleurs d'état (toujours avec un libellé ou une icône) ---------- */
+    --neko-success:    #2f6b4f;
+    --neko-success-bg: #e3f0e8;
+    --neko-danger:     #a63a2c;
+    --neko-danger-bg:  #fbe6e2;
+    --neko-warning:    #8a5a00;
+    --neko-warning-bg: #fbeccb;
+    --neko-info:       var(--neko-brown);
+    --neko-info-bg:    var(--neko-soft-bg);
+
+    /* ---------- 4. Typographie ----------
+       Polices système uniquement : la politique de sécurité (CSP) du projet
+       bloque les polices externes comme Google Fonts. */
+    --neko-font-body:  system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif;
+    --neko-font-title: Georgia, "Times New Roman", serif;
+
+    --neko-text-xs:   0.75rem;   /* 12 px : badges */
+    --neko-text-sm:   0.875rem;  /* 14 px : texte secondaire, tableaux */
+    --neko-text-base: 1rem;      /* 16 px : texte courant */
+    --neko-text-lg:   1.125rem;  /* 18 px */
+    --neko-text-xl:   1.5rem;    /* 24 px : titres de section */
+    --neko-text-2xl:  2rem;      /* 32 px : titre de page */
+
+    --neko-weight-regular: 400;
+    --neko-weight-medium:  500;
+    --neko-weight-bold:    700;
+
+    --neko-leading-tight: 1.25;
+    --neko-leading-base:  1.5;
+
+    /* ---------- 5. Espacements (base de 4 px) ---------- */
+    --neko-space-1: 0.25rem;  /*  4 px */
+    --neko-space-2: 0.5rem;   /*  8 px */
+    --neko-space-3: 0.75rem;  /* 12 px */
+    --neko-space-4: 1rem;     /* 16 px */
+    --neko-space-5: 1.5rem;   /* 24 px */
+    --neko-space-6: 2rem;     /* 32 px */
+    --neko-space-7: 3rem;     /* 48 px */
+
+    /* ---------- 6. Rayons, ombres, bordures ---------- */
+    --neko-radius-sm:   6px;   /* champs, boutons */
+    --neko-radius-md:   10px;  /* petites cartes */
+    --neko-radius-lg:   16px;  /* cartes principales */
+    --neko-radius-pill: 999px; /* badges */
+
+    --neko-shadow-sm: 0 1px 2px rgba(15, 27, 25, 0.06);
+    --neko-shadow-md: 0 4px 14px rgba(15, 27, 25, 0.08);
+    --neko-shadow-lg: 0 12px 32px rgba(15, 27, 25, 0.16); /* dialogues */
+
+    --neko-border-width: 1px;
+
+    /* ---------- 7. Mise en page et accessibilité ---------- */
+    --neko-sidebar-width:  240px;
+    --neko-topbar-height:  64px;
+    --neko-content-max:    1120px;
+    --neko-tap-min:        44px;  /* zone tactile minimale sur téléphone */
+    --neko-focus-ring:     0 0 0 3px rgba(172, 102, 65, 0.45);
+
+    /* Points de rupture (à recopier tels quels dans les @media, car les
+       variables CSS ne fonctionnent pas dans les requêtes média) :
+       téléphone < 640px · tablette 640–1023px · ordinateur >= 1024px */
+}

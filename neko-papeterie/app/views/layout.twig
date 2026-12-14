@@ -1,64 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}FlightPHP Skeleton{% endblock %}</title>
-    <style nonce="{{ csp_nonce }}">
-        :root {
-            --bg: #0f1419;
-            --panel: #1a2332;
-            --text: #e7ecf3;
-            --muted: #8b9bb4;
-            --accent: #3d8bfd;
-            --border: #2a3548;
-        }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            line-height: 1.5;
-            min-height: 100vh;
-        }
-        a { color: var(--accent); text-decoration: none; }
-        a:hover { text-decoration: underline; }
-        header {
-            border-bottom: 1px solid var(--border);
-            padding: 1rem 1.5rem;
-            display: flex;
-            gap: 1.5rem;
-            align-items: center;
-            background: var(--panel);
-        }
-        header .brand { font-weight: 700; letter-spacing: 0.02em; }
-        header nav { display: flex; gap: 1rem; font-size: 0.95rem; }
-        main { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
-        .card {
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 1.5rem;
-            margin-bottom: 1rem;
-        }
-        h1 { margin-top: 0; font-size: 1.75rem; }
-        .muted { color: var(--muted); font-size: 0.9rem; }
-        ul.posts { list-style: none; padding: 0; margin: 0; }
-        ul.posts li { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
-        ul.posts li:last-child { border-bottom: none; }
-        .table-wrap { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; text-align: left; }
-        th, td { padding: 0.65rem; border-bottom: 1px solid var(--border); }
-        form { display: inline-block; margin: 0.25rem 0.5rem 0.25rem 0; }
-        button { cursor: pointer; padding: 0.5rem 0.75rem; }
-        code {
-            background: #0b1018;
-            padding: 0.15rem 0.4rem;
-            border-radius: 4px;
-            font-size: 0.9em;
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{% block title %}Neko Papeterie{% endblock %}</title>
+    <link rel="stylesheet" href="{{ base_url }}assets/css/neko.css">
+    <link rel="stylesheet" href="{{ base_url }}assets/css/neko-layout.css">
     <script nonce="{{ csp_nonce }}">
         document.addEventListener('submit', function (event) {
             const form = event.target;
@@ -90,43 +37,176 @@
     {% block head %}{% endblock %}
 </head>
 <body>
+{# ---------- Données communes ---------- #}
+{% set role_labels = {'UTILISATEUR': 'Utilisateur', 'GESTIONNAIRE': 'Gestionnaire', 'ADMINISTRATEUR': 'Administrateur'} %}
+{# current_role et current_user_name sont des variables Twig globales à déclarer (voir le guide d'étape 2).
+   Sans elles, seul le rôle administrateur est reconnu (via is_admin) et le nom est masqué. #}
+{% set role_code = current_role|default(is_admin|default(false) ? 'ADMINISTRATEUR' : '') %}
+{% set role_label = role_labels[role_code]|default('') %}
+{% set user_name = current_user_name|default('')|trim %}
+{% set name_parts = user_name ? user_name|split(' ') : [] %}
+{% set initials = name_parts ? ((name_parts[0]|first|upper) ~ (name_parts[1] is defined ? name_parts[1]|first|upper : '')) : '◉' %}
+{% set months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] %}
+{% set today = 'now'|date('j') ~ ' ' ~ months[('now'|date('n')) - 1] ~ ' ' ~ 'now'|date('Y') %}
+{% set page_title = block('title')|striptags|trim %}
+
+{% set main_nav = [
+    {'path': 'dashboard', 'label': 'Tableau de bord', 'icon': '⌂'},
+    {'path': 'commandes', 'label': 'Commandes', 'icon': '▤'},
+    {'path': 'articles', 'label': 'Articles', 'icon': '✎'},
+    {'path': 'clients', 'label': 'Clients', 'icon': '♙'}
+] %}
+
 {% set successFlash = flash('success') %}
 {% set errorFlash = flash('error') %}
+{% set flash_block %}
+    {% if successFlash %}
+        <div class="flash flash-success" role="status"><strong>Succès :</strong> {{ successFlash }}</div>
+    {% endif %}
+    {% if errorFlash %}
+        <div class="flash flash-error" role="alert"><strong>Erreur :</strong> {{ errorFlash }}</div>
+    {% endif %}
+{% endset %}
 
-{% if successFlash %}
-    <div class="flash flash-success" role="status">{{ successFlash }}</div>
-{% endif %}
+<a class="skip-link" href="#contenu">Aller au contenu</a>
 
-{% if errorFlash %}
-    <div class="flash flash-error" role="alert">{{ errorFlash }}</div>
-{% endif %}
-    <header>
-        <div class="brand">FlightPHP</div>
-        <nav>
-            <a href="{{ base_url }}">Home</a>
-            {% if is_authenticated %}<a href="{{ base_url }}dashboard">Tableau de bord</a>{% endif %}
-            <a href="{{ base_url }}posts">Posts</a>
-            <a href="{{ base_url }}clients">Clients</a>
-            <a href="{{ base_url }}articles">Articles</a>
-            <a href="{{ base_url }}commandes">Commandes</a>
+{% if is_authenticated %}
+{# =====================  Espace connecté  ===================== #}
+<div class="app">
+    <aside class="sidebar">
+        <a class="brand" href="{{ base_url }}dashboard">
+            <span class="brand-mark" aria-hidden="true">猫</span>
+            <span>
+                <span class="brand-name">NEKO</span>
+                <span class="brand-sub">Papeterie</span>
+            </span>
+        </a>
+
+        <nav aria-label="Navigation principale" data-nav>
+            <p class="nav-title" id="nav-main-title">Menu principal</p>
+            <ul class="nav-list" aria-labelledby="nav-main-title">
+                {% for item in main_nav %}
+                    <li>
+                        <a class="nav-link" href="{{ base_url }}{{ item.path }}">
+                            <span class="nav-icon" aria-hidden="true">{{ item.icon }}</span>{{ item.label }}
+                        </a>
+                    </li>
+                {% endfor %}
+                <li>
+                    <a class="nav-link" href="{{ base_url }}profil">
+                        <span class="nav-icon" aria-hidden="true">◉</span>Mon profil
+                    </a>
+                </li>
+            </ul>
+
             {% if is_admin %}
-                <a href="{{ base_url }}clients/archived">Clients archivés</a>
-                <a href="{{ base_url }}articles/archived">Articles archivés</a>
-            {% endif %}
-            <a href="{{ base_url }}api/posts">API</a>
-            {% if is_authenticated %}
-                <a href="{{ base_url }}profil">Profil</a>
-                <form method="post" action="{{ base_url }}logout">
-                <button type="submit">Déconnexion</button>
-                </form>
-            {% else %}
-                <a href="{{ base_url }}login">Connexion</a>
-                <a href="{{ base_url }}register">Inscription</a>
+                <p class="nav-title nav-title-spaced" id="nav-admin-title">Administration</p>
+                <ul class="nav-list" aria-labelledby="nav-admin-title">
+                    <li>
+                        <a class="nav-link" href="{{ base_url }}clients/archived">
+                            <span class="nav-icon" aria-hidden="true">▣</span>Archives clients
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav-link" href="{{ base_url }}articles/archived">
+                            <span class="nav-icon" aria-hidden="true">▣</span>Archives articles
+                        </a>
+                    </li>
+                </ul>
             {% endif %}
         </nav>
-    </header>
-    <main>
-        {% block body %}{% endblock %}
-    </main>
+    </aside>
+
+    <div class="app-main">
+        <header class="topbar">
+            <div class="topbar-left">
+                <a class="topbar-brand" href="{{ base_url }}dashboard" aria-label="Neko Papeterie, tableau de bord">
+                    <span class="brand-mark" aria-hidden="true">猫</span>
+                </a>
+                <nav class="breadcrumb" aria-label="Fil d'Ariane">
+                    <ol>
+                        {% block breadcrumb %}
+                            <li><a href="{{ base_url }}dashboard">Neko Papeterie</a></li>
+                            {% if page_title and page_title != 'Neko Papeterie' %}
+                                <li aria-current="page">{{ page_title }}</li>
+                            {% endif %}
+                        {% endblock %}
+                    </ol>
+                </nav>
+            </div>
+
+            <div class="topbar-right">
+                <span class="topbar-date">{{ today }}</span>
+                <details class="user-menu">
+                    <summary aria-label="Menu du compte{{ user_name ? ' de ' ~ user_name : '' }}">
+                        <span class="avatar" aria-hidden="true">{{ initials }}</span>
+                        <span class="user-meta">
+                            {% if user_name %}<span class="user-name">{{ user_name }}</span>{% endif %}
+                            {% if role_label %}<span class="user-role">{{ role_label }}</span>{% endif %}
+                        </span>
+                    </summary>
+                    <div class="user-panel">
+                        <a href="{{ base_url }}profil">Mon profil</a>
+                        <form method="post" action="{{ base_url }}logout">
+                            <button type="submit">Déconnexion</button>
+                        </form>
+                    </div>
+                </details>
+            </div>
+        </header>
+
+        <main id="contenu" class="content" tabindex="-1">
+{% else %}
+{# =====================  Pages publiques (connexion, inscription)  ===================== #}
+<header class="public-header">
+    <a class="brand" href="{{ base_url }}login">
+        <span class="brand-mark" aria-hidden="true">猫</span>
+        <span>
+            <span class="brand-name">NEKO</span>
+            <span class="brand-sub">Papeterie</span>
+        </span>
+    </a>
+    <nav aria-label="Accès au compte">
+        <a href="{{ base_url }}login">Connexion</a>
+        <a href="{{ base_url }}register">Inscription</a>
+    </nav>
+</header>
+<main id="contenu" class="public-main" tabindex="-1">
+{% endif %}
+
+            {{ flash_block }}
+            {% block body %}{% endblock %}
+        </main>
+
+{% if is_authenticated %}
+    </div>
+</div>
+
+<nav class="bottom-nav" aria-label="Navigation mobile" data-nav>
+    {% for item in main_nav %}
+        <a href="{{ base_url }}{{ item.path }}">
+            <span class="nav-icon" aria-hidden="true">{{ item.icon }}</span>
+            <span>{{ item.label }}</span>
+        </a>
+    {% endfor %}
+</nav>
+{% endif %}
+
+<script nonce="{{ csp_nonce }}">
+    /* Marque la page courante dans les menus (aria-current) : le lien dont le chemin
+       correspond le mieux à l'adresse affichée l'emporte (ex. /clients/archived avant /clients). */
+    (function () {
+        var path = window.location.pathname.replace(/\/+$/, '') || '/';
+        document.querySelectorAll('[data-nav]').forEach(function (nav) {
+            var best = null, bestLen = -1;
+            nav.querySelectorAll('a[href]').forEach(function (link) {
+                var lp = link.pathname.replace(/\/+$/, '') || '/';
+                var matches = path === lp || path.indexOf(lp + '/') === 0;
+                if (matches && lp.length > bestLen) { best = link; bestLen = lp.length; }
+            });
+            if (best) { best.setAttribute('aria-current', 'page'); }
+        });
+    })();
+</script>
 </body>
 </html>

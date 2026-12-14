@@ -1,0 +1,366 @@
+/* ==========================================================================
+   Neko Papeterie : mise en page (étape 2)
+   Dépend des variables de neko.css (à charger avant ce fichier).
+   Sections : 1 Socle · 2 Structure · 3 Sidebar · 4 Barre du haut ·
+              5 Navigation mobile · 6 Pages publiques · 7 Compatibilité
+   ========================================================================== */
+
+/* ---------- 1. Socle ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--neko-font-body);
+    font-size: var(--neko-text-base);
+    line-height: var(--neko-leading-base);
+    background: var(--neko-bg);
+    color: var(--neko-text);
+}
+
+a { color: var(--neko-primary-strong); }
+a:hover { color: var(--neko-brown); }
+
+:focus-visible { outline: 2px solid var(--neko-primary-strong); outline-offset: 2px; }
+.sidebar :focus-visible,
+.topbar :focus-visible,
+.bottom-nav :focus-visible,
+.public-header :focus-visible { outline-color: var(--neko-soft); }
+
+.skip-link {
+    position: absolute;
+    left: var(--neko-space-3);
+    top: -100px;
+    z-index: 100;
+    padding: var(--neko-space-2) var(--neko-space-4);
+    background: var(--neko-white);
+    color: var(--neko-ink);
+    border-radius: var(--neko-radius-sm);
+    box-shadow: var(--neko-shadow-md);
+}
+.skip-link:focus { top: var(--neko-space-3); }
+
+#contenu:focus { outline: none; }
+
+/* ---------- 2. Structure ---------- */
+.app {
+    display: grid;
+    grid-template-columns: var(--neko-sidebar-width) minmax(0, 1fr);
+    min-height: 100vh;
+}
+.app-main { display: flex; flex-direction: column; min-width: 0; }
+.content {
+    width: 100%;
+    max-width: var(--neko-content-max);
+    margin: 0 auto;
+    padding: var(--neko-space-5);
+}
+
+.flash {
+    margin: 0 0 var(--neko-space-4);
+    padding: var(--neko-space-3) var(--neko-space-4);
+    border: 1px solid currentColor;
+    border-radius: var(--neko-radius-md);
+    font-size: var(--neko-text-sm);
+}
+.flash-success { background: var(--neko-success-bg); color: var(--neko-success); }
+.flash-error   { background: var(--neko-danger-bg);  color: var(--neko-danger); }
+
+/* ---------- 3. Sidebar ---------- */
+.sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--neko-space-6);
+    padding: var(--neko-space-5) var(--neko-space-4);
+    background: var(--neko-sidebar-bg);
+    color: var(--neko-sidebar-text);
+}
+
+.brand { display: flex; align-items: center; gap: var(--neko-space-3); color: var(--neko-white); text-decoration: none; }
+.brand:hover { color: var(--neko-white); }
+.brand-mark {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: var(--neko-radius-md);
+    background: var(--neko-primary);
+    color: var(--neko-white);
+    font-size: 1.25rem;
+}
+.brand-name {
+    display: block;
+    font-family: var(--neko-font-title);
+    font-size: var(--neko-text-xl);
+    letter-spacing: 0.06em;
+    line-height: 1;
+}
+.brand-sub {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.625rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--neko-soft);
+}
+
+.nav-title {
+    margin: 0 0 var(--neko-space-2) var(--neko-space-3);
+    font-size: var(--neko-text-xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--neko-soft);
+}
+.nav-title-spaced { margin-top: var(--neko-space-6); }
+.nav-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--neko-space-1); }
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: var(--neko-space-3);
+    min-height: var(--neko-tap-min);
+    padding: 0 var(--neko-space-3);
+    border-radius: var(--neko-radius-md);
+    color: var(--neko-sidebar-text);
+    font-size: var(--neko-text-sm);
+    text-decoration: none;
+}
+.nav-link:hover { background: var(--neko-sidebar-active); color: var(--neko-white); }
+/* Page courante : fond + gras + barre latérale (pas seulement la couleur) */
+.nav-link[aria-current="page"] {
+    background: var(--neko-sidebar-active);
+    color: var(--neko-white);
+    font-weight: var(--neko-weight-bold);
+    box-shadow: inset 3px 0 0 var(--neko-primary);
+}
+.nav-icon { width: 1.25rem; text-align: center; }
+
+/* ---------- 4. Barre du haut ---------- */
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--neko-space-4);
+    height: var(--neko-topbar-height);
+    padding: 0 var(--neko-space-5);
+    background: var(--neko-ink);
+    color: var(--neko-sidebar-text);
+}
+.topbar-left { display: flex; align-items: center; gap: var(--neko-space-3); min-width: 0; }
+.topbar-brand { display: none; }
+.topbar-right { display: flex; align-items: center; gap: var(--neko-space-4); }
+.topbar-date { font-size: var(--neko-text-sm); color: var(--neko-soft); white-space: nowrap; }
+
+.breadcrumb { min-width: 0; font-size: var(--neko-text-sm); }
+.breadcrumb ol { display: flex; gap: var(--neko-space-2); margin: 0; padding: 0; list-style: none; }
+.breadcrumb li { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.breadcrumb li + li::before { content: "/"; margin-right: var(--neko-space-2); color: var(--neko-soft); }
+.breadcrumb a { color: var(--neko-sidebar-text); text-decoration: none; }
+.breadcrumb a:hover { color: var(--neko-white); text-decoration: underline; }
+.breadcrumb [aria-current="page"] { color: var(--neko-soft); font-weight: var(--neko-weight-bold); }
+
+/* Zone utilisateur */
+.user-menu { position: relative; }
+.user-menu summary {
+    display: flex;
+    align-items: center;
+    gap: var(--neko-space-2);
+    min-height: var(--neko-tap-min);
+    padding: 0 var(--neko-space-2);
+    border-radius: var(--neko-radius-pill);
+    cursor: pointer;
+    list-style: none;
+}
+.user-menu summary::-webkit-details-marker { display: none; }
+.user-menu summary:hover { background: var(--neko-sidebar-active); }
+.avatar {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--neko-soft);
+    color: var(--neko-ink);
+    font-size: var(--neko-text-sm);
+    font-weight: var(--neko-weight-bold);
+}
+.user-meta { display: flex; flex-direction: column; line-height: 1.2; text-align: left; }
+.user-name { color: var(--neko-white); font-size: var(--neko-text-sm); font-weight: var(--neko-weight-medium); }
+.user-role { color: var(--neko-soft); font-size: var(--neko-text-xs); }
+
+.user-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + var(--neko-space-2));
+    z-index: 30;
+    display: grid;
+    gap: 2px;
+    min-width: 220px;
+    padding: var(--neko-space-2);
+    background: var(--neko-surface);
+    color: var(--neko-text);
+    border: 1px solid var(--neko-border);
+    border-radius: var(--neko-radius-md);
+    box-shadow: var(--neko-shadow-lg);
+}
+.user-panel form { display: block; margin: 0; }
+.user-panel a,
+.user-panel button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: var(--neko-tap-min);
+    padding: 0 var(--neko-space-3);
+    border: 0;
+    border-radius: var(--neko-radius-sm);
+    background: none;
+    color: var(--neko-text);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+.user-panel a:hover,
+.user-panel button:hover { background: var(--neko-soft-bg); color: var(--neko-text); }
+.user-panel :focus-visible { outline-color: var(--neko-primary-strong); }
+
+/* ---------- 5. Navigation mobile (sous 1024 px) ---------- */
+.bottom-nav { display: none; }
+
+@media (max-width: 1023px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .sidebar { display: none; }
+    .app-main { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+    .topbar-brand { display: block; }
+    .topbar-brand .brand-mark { width: 36px; height: 36px; }
+
+    .bottom-nav {
+        position: fixed;
+        inset: auto 0 0 0;
+        z-index: 30;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background: var(--neko-sidebar-bg);
+        border-top: 1px solid rgba(208, 174, 154, 0.25);
+    }
+    .bottom-nav a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-height: 64px;
+        padding: var(--neko-space-1);
+        color: var(--neko-sidebar-text);
+        font-size: var(--neko-text-xs);
+        line-height: 1.2;
+        text-align: center;
+        text-decoration: none;
+    }
+    .bottom-nav .nav-icon { font-size: 1.25rem; line-height: 1; }
+    .bottom-nav a[aria-current="page"] {
+        color: var(--neko-white);
+        font-weight: var(--neko-weight-bold);
+        box-shadow: inset 0 3px 0 var(--neko-primary);
+    }
+}
+
+@media (max-width: 639px) {
+    .topbar { padding: 0 var(--neko-space-3); }
+    .topbar-date,
+    .user-meta { display: none; }
+    .content { padding: var(--neko-space-4); }
+}
+
+/* ---------- 6. Pages publiques ---------- */
+.public-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--neko-space-4);
+    padding: var(--neko-space-3) var(--neko-space-5);
+    background: var(--neko-ink);
+    color: var(--neko-sidebar-text);
+}
+.public-header nav { display: flex; gap: var(--neko-space-2); }
+.public-header nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--neko-tap-min);
+    padding: 0 var(--neko-space-3);
+    color: var(--neko-sidebar-text);
+    text-decoration: none;
+}
+.public-header nav a:hover { color: var(--neko-white); text-decoration: underline; }
+.public-main { max-width: 480px; margin: var(--neko-space-6) auto; padding: 0 var(--neko-space-4); }
+
+/* ---------- 7. Compatibilité avec les vues actuelles ----------
+   Les vues existantes utilisent encore les anciennes classes du squelette
+   (.card, .muted, .table-wrap, table, form, button...). Ce bloc les habille
+   avec la charte en attendant les composants de l'étape 3. */
+h1, h2, h3 { font-family: var(--neko-font-title); color: var(--neko-brown); line-height: var(--neko-leading-tight); }
+h1 { margin-top: 0; font-size: var(--neko-text-2xl); }
+h2 { font-size: var(--neko-text-xl); }
+
+.card {
+    margin-bottom: var(--neko-space-4);
+    padding: var(--neko-space-5);
+    background: var(--neko-surface);
+    border: var(--neko-border-width) solid var(--neko-border);
+    border-radius: var(--neko-radius-lg);
+    box-shadow: var(--neko-shadow-sm);
+}
+.muted { color: var(--neko-text-muted); font-size: var(--neko-text-sm); }
+
+ul.posts { list-style: none; margin: 0; padding: 0; }
+ul.posts li { padding: var(--neko-space-3) 0; border-bottom: 1px solid var(--neko-border); }
+ul.posts li:last-child { border-bottom: 0; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: var(--neko-space-3); border-bottom: 1px solid var(--neko-border); }
+th { font-size: var(--neko-text-sm); font-weight: var(--neko-weight-medium); color: var(--neko-text-muted); }
+
+form { display: inline-block; margin: var(--neko-space-1) var(--neko-space-2) var(--neko-space-1) 0; }
+
+button {
+    min-height: var(--neko-tap-min);
+    padding: 0 var(--neko-space-4);
+    border: 1px solid var(--neko-primary);
+    border-radius: var(--neko-radius-sm);
+    background: var(--neko-primary);
+    color: var(--neko-on-primary);
+    font: inherit;
+    font-weight: var(--neko-weight-bold);
+    cursor: pointer;
+}
+button:hover { background: var(--neko-primary-strong); border-color: var(--neko-primary-strong); }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+input, select, textarea {
+    min-height: var(--neko-tap-min);
+    padding: 0 var(--neko-space-3);
+    border: 1px solid var(--neko-border-strong);
+    border-radius: var(--neko-radius-sm);
+    background: var(--neko-white);
+    color: var(--neko-text);
+    font: inherit;
+}
+textarea { min-height: 6rem; padding: var(--neko-space-3); }
+
+code {
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    background: var(--neko-soft-bg);
+    font-size: 0.9em;
+}
