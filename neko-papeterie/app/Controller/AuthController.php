@@ -23,7 +23,10 @@ final class AuthController
 
     public function showRegister(): void
     {
-        $this->renderRegister(['nom_complet' => '', 'email' => ''], []);
+        $this->renderRegister(
+            ['nom_complet' => '', 'email' => ''],
+            []
+        );
     }
 
     public function register(): void
@@ -34,34 +37,72 @@ final class AuthController
         }
 
         $data = $this->app->request()->data->getData();
-        $name = $this->stringValue($data['nom_complet'] ?? null);
-        $email = $this->stringValue($data['email'] ?? null);
-        $password = is_string($data['password'] ?? null) ? $data['password'] : '';
-        $values = ['nom_complet' => $name, 'email' => $email];
-        $errors = $this->validateRegistration($name, $email, $password);
+
+        $name = is_string($data['nom_complet'] ?? null)
+            ? trim($data['nom_complet'])
+            : '';
+        $email = is_string($data['email'] ?? null)
+            ? trim($data['email'])
+            : '';
+        $password = is_string($data['password'] ?? null)
+            ? $data['password']
+            : '';
+
+        $errors = [];
+
+        if ($name === '') {
+            $errors['nom_complet'] = 'Le nom complet est obligatoire.';
+        } elseif (mb_strlen($name, 'UTF-8') > 150) {
+            $errors['nom_complet'] = 'Le nom ne doit pas dépasser 150 caractères.';
+        }
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Saisissez une adresse e-mail valide.';
+        } elseif (mb_strlen($email, 'UTF-8') > 254) {
+            $errors['email'] = 'L’adresse e-mail est trop longue.';
+        }
+
+        if (mb_strlen($password, 'UTF-8') < 8) {
+            $errors['password'] = 'Le mot de passe doit contenir au moins 8 caractères.';
+        } elseif (strlen($password) > 72) {
+            $errors['password'] = 'Le mot de passe ne doit pas dépasser 72 octets.';
+        }
 
         if ($errors !== []) {
-            $this->renderRegister($values, $errors);
+            $this->renderRegister(
+                ['nom_complet' => $name, 'email' => $email],
+                $errors
+            );
             return;
         }
 
         if ($this->userModel->findByEmailWithRole($email) !== null) {
-            $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
-            $this->renderRegister($values, $errors);
+            $errors['email'] = 'Cet e-mail est déjà utilisé.';
+            $this->renderRegister(
+                ['nom_complet' => $name, 'email' => $email],
+                $errors
+            );
             return;
         }
 
         $roleId = $this->userModel->getRoleIdByCode('UTILISATEUR');
         if ($roleId === null) {
-            $this->app->halt(500, 'Rôle UTILISATEUR introuvable dans role_utilisateur.');
+            $this->app->halt(500, 'Rôle UTILISATEUR introuvable.');
             return;
         }
 
-        $userId = $this->userModel->create($name, $email, $password, $roleId, 1);
+        $userId = $this->userModel->create(
+            $name,
+            strtolower($email),
+            $password,
+            $roleId
+        );
+
         $this->session->regenerate(true);
         $this->session->set('user_id', $userId);
         $this->session->set('code_role', 'UTILISATEUR');
         $this->session->set('success', 'Inscription réussie.');
+
         $this->app->redirect('/');
     }
 
@@ -78,22 +119,20 @@ final class AuthController
         }
 
         $data = $this->app->request()->data->getData();
-        $email = $this->stringValue($data['email'] ?? null);
-        $password = is_string($data['password'] ?? null) ? $data['password'] : '';
+
+        $email = is_string($data['email'] ?? null)
+            ? trim($data['email'])
+            : '';
+        $password = is_string($data['password'] ?? null)
+            ? $data['password']
+            : '';
+
         $errors = [];
 
-        if ($email === '') {
-            $errors['email'] = 'L’adresse e-mail est obligatoire.';
-        } else {
-            $emailLength = $this->stringLength($email);
-            if (
-                $emailLength === null
-                || $emailLength > 254
-                || filter_var($email, FILTER_VALIDATE_EMAIL) === false
-            ) {
-                $errors['email'] = 'Saisissez une adresse e-mail valide (254 caractères maximum).';
-            }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Saisissez une adresse e-mail valide.';
         }
+
         if ($password === '') {
             $errors['password'] = 'Le mot de passe est obligatoire.';
         }
@@ -104,13 +143,15 @@ final class AuthController
         }
 
         $user = $this->userModel->findByEmailWithRole($email);
+
         if (
             $user === null
+            || !is_string($user['mot_de_passe'] ?? null)
+            || !password_verify($password, $user['mot_de_passe'])
             || (int) $user['actif'] !== 1
-            || !password_verify($password, (string) $user['mot_de_passe'])
         ) {
             $this->renderLogin($email, [
-                'password' => 'Identifiants incorrects ou compte désactivé.',
+                'password' => 'Email ou mot de passe incorrect.',
             ]);
             return;
         }
@@ -118,33 +159,16 @@ final class AuthController
         $this->session->regenerate(true);
         $this->session->set('user_id', $user['id_utilisateur']);
         $this->session->set('code_role', $user['code_role']);
-        $this->session->set('success', 'Vous etes bien connecte');
+        $this->session->set('success', 'Connexion réussie.');
+
         $this->app->redirect('/');
     }
 
     public function logout(): void
     {
-        
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            $sessionName = session_name();
-            if ($sessionName !== false) {
-                setcookie(
-                    $sessionName,
-                    '',
-                    time() - 42000,
-                    $params['path'],
-                    $params['domain'],
-                    $params['secure'],
-                    $params['httponly']
-                );
-            }
-        }
-
         $this->session->clear();
         $this->app->redirect('/login');
     }
-
 
     /**
      * @param array{nom_complet: string, email: string} $values
@@ -153,8 +177,8 @@ final class AuthController
     private function renderRegister(array $values, array $errors): void
     {
         $this->app->render('auth/register', [
-            'errors' => $errors,
             'values' => $values,
+            'errors' => $errors,
             'csrfToken' => $this->csrfToken(),
         ]);
     }
@@ -165,49 +189,16 @@ final class AuthController
     private function renderLogin(string $email, array $errors): void
     {
         $this->app->render('auth/login', [
-            'errors' => $errors,
             'email' => $email,
+            'errors' => $errors,
             'csrfToken' => $this->csrfToken(),
         ]);
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function validateRegistration(string $name, string $email, string $password): array
-    {
-        $errors = [];
-        $nameLength = $this->stringLength($name);
-        if ($name === '') {
-            $errors['nom_complet'] = 'Le nom complet est obligatoire.';
-        } elseif ($nameLength === null || $nameLength > 150) {
-            $errors['nom_complet'] = 'Le nom complet ne doit pas dépasser 150 caractères.';
-        }
-
-        $emailLength = $this->stringLength($email);
-        if ($email === '') {
-            $errors['email'] = 'L’adresse e-mail est obligatoire.';
-        } elseif (
-            $emailLength === null
-            || $emailLength > 254
-            || filter_var($email, FILTER_VALIDATE_EMAIL) === false
-        ) {
-            $errors['email'] = 'Saisissez une adresse e-mail valide (254 caractères maximum).';
-        }
-
-        $passwordLength = $this->stringLength($password);
-        if ($passwordLength === null || $passwordLength < 8) {
-            $errors['password'] = 'Le mot de passe doit contenir au moins 8 caractères.';
-        } elseif (strlen($password) > 72) {
-            $errors['password'] = 'Le mot de passe ne doit pas dépasser 72 octets.';
-        }
-
-        return $errors;
     }
 
     private function csrfToken(): string
     {
         $token = $this->session->get('auth_csrf_token');
+
         if (!is_string($token) || $token === '') {
             $token = bin2hex(random_bytes(32));
             $this->session->set('auth_csrf_token', $token);
@@ -226,23 +217,5 @@ final class AuthController
             && is_string($sessionToken)
             && $submittedToken !== ''
             && hash_equals($sessionToken, $submittedToken);
-    }
-
-    /**
-     * @param mixed $value
-     */
-    private function stringValue($value): string
-    {
-        return is_string($value) ? trim($value) : '';
-    }
-
-    private function stringLength(string $value): ?int
-    {
-        $codePoints = preg_match_all('/./us', $value);
-        $surrogatePairs = preg_match_all('/[\x{10000}-\x{10FFFF}]/u', $value);
-
-        return $codePoints === false || $surrogatePairs === false
-            ? null
-            : $codePoints + $surrogatePairs;
     }
 }

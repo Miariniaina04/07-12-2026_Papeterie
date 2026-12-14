@@ -38,6 +38,26 @@ class Profil
             [strtolower(trim($email)), $userId]
         );
     }
+
+    public function findPasswordHashById(int $userId): ?string
+    {
+        $hash = $this->db->fetchField(
+            'SELECT mot_de_passe FROM utilisateur WHERE id_utilisateur = ?',
+            [$userId]
+        );
+    
+        return is_string($hash) ? $hash : null;
+    }
+    
+    public function updatePassword(int $userId, string $newPassword): void
+    {
+        $hash = password_hash($newPassword, PASSWORD_DEFAULT);
+    
+        $this->db->runQuery(
+            'UPDATE utilisateur SET mot_de_passe = ? WHERE id_utilisateur = ?',
+            [$hash, $userId]
+        );
+    }
 }
 
 ?>
