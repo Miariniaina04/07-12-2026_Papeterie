@@ -21,14 +21,22 @@ use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
 if (DatabaseFactory::isEnabled($config)) {
-$readAccess = static function (array $params) use ($app, $session, $db): bool {
-    return (new RoleMiddleware(
-        ['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'],
-        $app,
-        $session,
-        $db
-    ))->before($params);
-};
+    $router->get('/', [HomeController::class, 'index']);
+    $router->get('/login', [AuthController::class, 'showLogin']);
+    $router->post('/login', [AuthController::class, 'login']);
+
+    $router->get('/register', [AuthController::class, 'showRegister']);
+    $router->post('/register', [AuthController::class, 'register']);
+
+    $router->post('/logout', [AuthController::class, 'logout']);
+    $readAccess = static function (array $params) use ($app, $session, $db): bool {
+        return (new RoleMiddleware(
+            ['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'],
+            $app,
+            $session,
+            $db
+        ))->before($params);
+    };
 
 $manageAccess = static function (array $params) use ($app, $session, $db): bool {
     return (new RoleMiddleware(
@@ -40,6 +48,8 @@ $manageAccess = static function (array $params) use ($app, $session, $db): bool 
 };
 
  $router->group('', function (Router $router) {
+
+        
         $router->get('/posts', [PostController::class, 'index']);
         $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
 

@@ -4,162 +4,87 @@
 
 {% block body %}
     <h1>Modifier mon profil</h1>
-    <p>Choisissez le champ que vous souhaitez modifier.</p>
 
-    <div role="group" aria-label="Choisir le champ à modifier">
-        <button
-            type="button"
-            data-edit-target="edit-name"
-            aria-controls="edit-name"
-            aria-expanded="false"
-        >
-            Modifier mon nom
-        </button>
+    {% if champ == 'nom' %}
+        <section class="card">
+            <h2>Modifier mon nom</h2>
 
-        <button
-            type="button"
-            data-edit-target="edit-email"
-            aria-controls="edit-email"
-            aria-expanded="false"
-        >
-            Modifier mon adresse e-mail
-        </button>
+            <form method="post" action="{{ base_url }}profil/nom">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
 
-        <button
-            type="button"
-            data-edit-target="edit-password"
-            aria-controls="edit-password"
-            aria-expanded="false"
-        >
-            Modifier mon mot de passe
-        </button>
-    </div>
+                <label for="nom_complet">Nom complet</label>
+                <input
+                    id="nom_complet"
+                    name="nom_complet"
+                    type="text"
+                    value="{{ profil.nom_complet }}"
+                    required
+                >
 
-    <section id="edit-name" class="card edit-panel" data-edit-panel hidden>
-        <h2>Modifier mon nom</h2>
+                <button type="submit">Enregistrer le nom</button>
+            </form>
+        </section>
 
-        <form method="post" action="{{ base_url }}profil/nom">
-            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    {% elseif champ == 'email' %}
+        <section class="card">
+            <h2>Modifier mon adresse e-mail</h2>
 
-            <label for="nom_complet">Nom complet</label>
-            <input
-                id="nom_complet"
-                name="nom_complet"
-                type="text"
-                value="{{ profil.nom_complet }}"
-                required
-            >
+            <form method="post" action="{{ base_url }}profil/email">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
 
-            <button type="submit">Enregistrer le nom</button>
-            <button type="button" data-edit-cancel>Annuler</button>
-        </form>
-    </section>
+                <label for="email">Adresse e-mail</label>
+                <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    value="{{ profil.email }}"
+                    required
+                >
 
-    <section id="edit-email" class="card edit-panel" data-edit-panel hidden>
-        <h2>Modifier mon adresse e-mail</h2>
+                <button type="submit">Enregistrer l’e-mail</button>
+            </form>
+        </section>
 
-        <form method="post" action="{{ base_url }}profil/email">
-            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    {% elseif champ == 'mot-de-passe' %}
+        <section class="card">
+            <h2>Modifier mon mot de passe</h2>
 
-            <label for="email">Adresse e-mail</label>
-            <input
-                id="email"
-                name="email"
-                type="email"
-                value="{{ profil.email }}"
-                required
-            >
+            <form method="post" action="{{ base_url }}profil/mot-de-passe">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
 
-            <button type="submit">Enregistrer l’e-mail</button>
-            <button type="button" data-edit-cancel>Annuler</button>
-        </form>
-    </section>
+                <label for="current_password">Mot de passe actuel</label>
+                <input
+                    id="current_password"
+                    name="current_password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                >
 
-    <section id="edit-password" class="card edit-panel" data-edit-panel hidden>
-        <h2>Modifier mon mot de passe</h2>
+                <label for="new_password">Nouveau mot de passe</label>
+                <input
+                    id="new_password"
+                    name="new_password"
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="8"
+                    required
+                >
 
-        <form method="post" action="{{ base_url }}profil/mot-de-passe">
-            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                <label for="confirm_password">Confirmer le nouveau mot de passe</label>
+                <input
+                    id="confirm_password"
+                    name="confirm_password"
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="8"
+                    required
+                >
 
-            <label for="current_password">Mot de passe actuel</label>
-            <input
-                id="current_password"
-                name="current_password"
-                type="password"
-                autocomplete="current-password"
-                required
-            >
-
-            <label for="new_password">Nouveau mot de passe</label>
-            <input
-                id="new_password"
-                name="new_password"
-                type="password"
-                autocomplete="new-password"
-                minlength="8"
-                required
-            >
-
-            <label for="confirm_password">Confirmer le nouveau mot de passe</label>
-            <input
-                id="confirm_password"
-                name="confirm_password"
-                type="password"
-                autocomplete="new-password"
-                minlength="8"
-                required
-            >
-
-            <button type="submit">Enregistrer le mot de passe</button>
-            <button type="button" data-edit-cancel>Annuler</button>
-        </form>
-    </section>
+                <button type="submit">Enregistrer le mot de passe</button>
+            </form>
+        </section>
+    {% endif %}
 
     <p><a href="{{ base_url }}profil">Retour au profil</a></p>
-
-    <script nonce="{{ csp_nonce }}">
-        const editButtons = document.querySelectorAll('[data-edit-target]');
-        const editPanels = document.querySelectorAll('[data-edit-panel]');
-
-        function closeEditPanels() {
-            editPanels.forEach((panel) => {
-                panel.hidden = true;
-            });
-
-            editButtons.forEach((button) => {
-                button.setAttribute('aria-expanded', 'false');
-            });
-        }
-
-        editButtons.forEach((button) => {
-            button.addEventListener('click', () => {
-                const targetId = button.getAttribute('data-edit-target');
-                const targetPanel = document.getElementById(targetId);
-
-                if (!targetPanel) {
-                    return;
-                }
-
-                const shouldOpen = targetPanel.hidden;
-                closeEditPanels();
-
-                if (shouldOpen) {
-                    targetPanel.hidden = false;
-                    button.setAttribute('aria-expanded', 'true');
-
-                    const firstInput = targetPanel.querySelector(
-                        'input:not([type="hidden"])'
-                    );
-
-                    if (firstInput) {
-                        firstInput.focus();
-                    }
-                }
-            });
-        });
-
-        document.querySelectorAll('[data-edit-cancel]').forEach((button) => {
-            button.addEventListener('click', closeEditPanels);
-        });
-    </script>
 {% endblock %}
