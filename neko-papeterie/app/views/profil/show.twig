@@ -6,8 +6,21 @@
     <h1>Mon profil</h1>
 
     <section class="card">
-        <p><strong>Nom complet :</strong> {{ profil.nom_complet }}   <a href="{{ base_url }}profil/update">Modifier</a></p>
-        <p><strong>Adresse e-mail :</strong> {{ profil.email }}</p>
-        <p><strong>Rôle :</strong> {{ profil.code_role }}</p>
-    </section>
+    <p>
+        <strong>Nom complet :</strong> {{ profil.nom_complet }}
+        <a href="{{ base_url }}profil/update?champ=nom">Modifier</a>
+    </p>
+
+    <p>
+        <strong>Adresse e-mail :</strong> {{ profil.email }}
+        <a href="{{ base_url }}profil/update?champ=email">Modifier</a>
+    </p>
+
+    <p>
+        <strong>Changement de mot de passe :</strong> 
+        <a href="{{ base_url }}profil/update?champ=mot-de-passe">Modifier</a>
+    </p>
+
+    <p><strong>Rôle :</strong> {{ profil.code_role }}</p>
+</section>
 {% endblock %}

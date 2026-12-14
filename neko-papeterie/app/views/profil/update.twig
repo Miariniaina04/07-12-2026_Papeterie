@@ -1,50 +1,90 @@
 {% extends "layout.twig" %}
 
-{% block title %}Mon profil{% endblock %}
+{% block title %}Modifier mon profil{% endblock %}
 
 {% block body %}
-    <h1>Mon profil</h1>
+    <h1>Modifier mon profil</h1>
 
-    <section class="card">
-        <h2>Modifier mon nom</h2>
+    {% if champ == 'nom' %}
+        <section class="card">
+            <h2>Modifier mon nom</h2>
 
-        <form method="post" action="{{ base_url }}profil/nom">
-            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            <form method="post" action="{{ base_url }}profil/nom">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
 
-            <label for="nom_complet">Nom complet</label>
-            <input
-                id="nom_complet"
-                name="nom_complet"
-                type="text"
-                value="{{ profil.nom_complet }}"
-                required
-            >
+                <label for="nom_complet">Nom complet</label>
+                <input
+                    id="nom_complet"
+                    name="nom_complet"
+                    type="text"
+                    value="{{ profil.nom_complet }}"
+                    required
+                >
 
-            <button type="submit">Enregistrer le nom</button>
-        </form>
-    </section>
+                <button type="submit">Enregistrer le nom</button>
+            </form>
+        </section>
 
-    <section class="card">
-        <h2>Modifier mon adresse e-mail</h2>
+    {% elseif champ == 'email' %}
+        <section class="card">
+            <h2>Modifier mon adresse e-mail</h2>
 
-        <form method="post" action="{{ base_url }}profil/email">
-            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            <form method="post" action="{{ base_url }}profil/email">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
 
-            <label for="email">Adresse e-mail</label>
-            <input
-                id="email"
-                name="email"
-                type="email"
-                value="{{ profil.email }}"
-                required
-            >
+                <label for="email">Adresse e-mail</label>
+                <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    value="{{ profil.email }}"
+                    required
+                >
 
-            <button type="submit">Enregistrer l’e-mail</button>
-        </form>
-    </section>
+                <button type="submit">Enregistrer l’e-mail</button>
+            </form>
+        </section>
 
-    <section class="card">
-        <h2>Informations du compte</h2>
-        <p><strong>Rôle :</strong> {{ profil.code_role }}</p>
-    </section>
+    {% elseif champ == 'mot-de-passe' %}
+        <section class="card">
+            <h2>Modifier mon mot de passe</h2>
+
+            <form method="post" action="{{ base_url }}profil/mot-de-passe">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+                <label for="current_password">Mot de passe actuel</label>
+                <input
+                    id="current_password"
+                    name="current_password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <label for="new_password">Nouveau mot de passe</label>
+                <input
+                    id="new_password"
+                    name="new_password"
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="8"
+                    required
+                >
+
+                <label for="confirm_password">Confirmer le nouveau mot de passe</label>
+                <input
+                    id="confirm_password"
+                    name="confirm_password"
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="8"
+                    required
+                >
+
+                <button type="submit">Enregistrer le mot de passe</button>
+            </form>
+        </section>
+    {% endif %}
+
+    <p><a href="{{ base_url }}profil">Retour au profil</a></p>
 {% endblock %}
