@@ -34,8 +34,7 @@ class ProfilController
         ]);
     }
 
-
-    public function update(): void
+public function update(): void
 {
     $userId = $this->getUserId();
     if ($userId === null) {
@@ -48,9 +47,21 @@ class ProfilController
         return;
     }
 
+    $query = $this->app->request()->query;
+    $champ = $query['champ'] ?? 'nom';
+
+    if (
+        !is_string($champ)
+        || !in_array($champ, ['nom', 'email', 'mot-de-passe'], true)
+    ) {
+        $this->app->halt(404, 'Champ de profil invalide.');
+        return;
+    }
+
     $this->app->render('profil/update', [
         'profil' => $profil,
         'csrfToken' => $this->csrfToken(),
+        'champ' => $champ,
     ]);
 }
 
